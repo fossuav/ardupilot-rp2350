@@ -88,6 +88,7 @@ extern "C" {
   bool            sysStartLoadMeasure(void);
   bool            sysStopLoadMeasure(void);
   sys_cpu_load_t  sysGetCPUPeakLoad(void);
+  void            sysClearCPUPeakLoad(void);
   sys_cpu_load_t  sysGetCPUAverageLoad(void);
   sys_cpu_load_t  sysGetCoreCPUPeakLoad(unsigned core);
   sys_cpu_load_t  sysGetCoreCPUAverageLoad(unsigned core);
