@@ -1,0 +1,1200 @@
+# RP2350 release history
+
+Dated record of this repository's setup, releases and refreshes, newest
+first, with the work still open at the top. How the branch is built and
+how a release is cut are in README.md. What is known about the port itself
+is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
+`../ardupilot-pr-analysis/32995/README.md`.
+
+## Open work
+
+- All four ESCs reported a burst of telemetry errors 0.8 s after arming
+  in log 25 of 2026-12-08, with the motors still stopped in the arming
+  delay: 3.8-6.8%, decaying to 0 before takeoff. Log 18 of 2026-12-05,
+  same quad and same output settings, has none at arming. Log 25's
+  logging restarted at the arming instant (below), which log 18's did
+  not. See whether it recurs when logging has run since boot.
+- The Pico 2 dropped off USB twice on 2026-12-05 (evening, below): the
+  firmware got through setup, then the board left USB until replugged.
+  On 2026-12-06 it was replugged and a probe wired, and 120 closed-port
+  reboots brought no vanishing. That points at the USB connection or its
+  power, but nothing was captured. If it vanishes again:
+  `vanish_capture.py` with the probe
+  (`../ardupilot-pr-analysis/32995/tools/pico2_bench/`).
+
+  An optional test of the wiring: unwire the probe and soak again. Pico2
+  ships in alpha2 all the same, and the drop-outs are not listed among
+  the README's known limitations (decided 2026-12-07).
+- The USB boot stall fix is #32995's `207159084d` (`98ca79e10c` before
+  the fold of 2026-12-08, below).
+  It is clean in 142 closed-port boots on the Pico 2, but has not flown,
+  and RPI_UAVFC, which shares the code, has not been tried. USB is not
+  used in flight, so the bench is its evidence.
+- Parameter download over USB takes 81-83 s on the Pico 2, about 15
+  parameters a second. Not investigated.
+- RPI_UAVFC's servo outputs 5-10 and the buzzer's hand-over of its PWM
+  slice have run only on the bench (2026-11-26 below). The release notes
+  for the next alpha must say the LED output moved from 5 to 8: a board
+  that stored `SERVO5_FUNCTION` 120 keeps it, and GP1 then carries the
+  LED signal until it is set to 0. The flight wing's powered bench found
+  its ESC lead on the LED connector (2026-11-27, later), and the flight
+  quad still stores `SERVO5_FUNCTION` 120 (2026-12-08, below).
+- OneShot and output 8 at function 0 flew on the wing on 2026-12-05
+  (below), and Andy reports its buzzer sounded in those flights.
+  #35410's rate-thread part has run only on the bench: it needs OneShot
+  motors on Copter or QuadPlane.
+- Upstream, not the port: Plane's fixed-wing input shaping (`7e7960e032`)
+  is reset to error/tau whenever the Euler roll reads 90 deg or more. On
+  2026-12-05 that sent the wing's shaped pitch target to -67 deg after a
+  near-vertical TAKEOFF launch, and the wing dived in. ArduPilot/ardupilot
+  #35564 resets it to the demand at rest, and #35565 rate-limits "Bad
+  launch AUTO"; neither has flown.
+- QuadPlane's rate thread stalls 3-4 ms within 0.15 s after disarm, before
+  and after #35395's review (bench note 2026-11-26). Copter's stalls the
+  same way at disarm: 4.7-5.1 ms on 2026-11-07, 2.5-4.3 ms on 2026-12-05.
+  Disarmed, so harmless as it stands; not investigated.
+- #32995 and #35395 both change the rate thread: #32995 its stack size
+  and overrun test in Copter's copy, #35395 where it lives. Whichever
+  merges second has to carry #32995's two changes into
+  `libraries/AP_Vehicle/rate_thread.cpp`, as this branch does; #34436
+  likewise for its notch update rate.
+- Open the dropped-sample print fix as its own upstream PR.
+- #35513's flash image has flown: the quad ran `autoacro.lua` from it
+  in Loiter on 2026-12-08 (below), at 38-41% load against log 19's
+  30-40% with no script. AutoAcro's display itself has not flown.
+  #35552 ran on the quad at that boot: AutoAcro adds a table of 52
+  parameters, and its first run took 3.4 s, where the bench took 19.9 s
+  to load a script adding 52 without #35552. #35553 has run only on
+  the bench.
+- The quad's GPS reception varies from flight to flight, 6-12 satellites
+  median in flight on the same hardware. On 2026-12-05 the receiver's
+  speed accuracy gave two EKF velocity failsafes in hard Acro, where
+  they do nothing; in Loiter or Auto, `FS_EKF_ACTION` 2 would have
+  switched to Alt Hold. On 2026-12-08 its altitude drifted up to about
+  30 m in flight while it reported 2-4 m vertical accuracy (below).
+- RXDELAY 3 has flown on RPI_UAVFC (2026-12-05, flights, below). On a
+  Pico 2 it has run on the bench only (2026-12-05, evening): thirteen
+  boots and a byte-for-byte read-back of the app. Laurel has not run it.
+- The quad-page spare flash fix is local: carry it into whichever of
+  #32995 and #35513 merges second.
+- When #35550 merges, move the local SRAM registry entry for
+  `EKF3_predict_covariance` into #32995; if #35513 merges, likewise the
+  local hwdef commit that turns flash images on.
+- The ChibiOS pin `91406f4906` is held on fossuav/ChibiOS by its
+  `rp2350-alpha2` branch, so clones and CI fetch it, but
+  `build_release.sh` wants it at `rp2350-releases`' head or a tag. It does
+  not descend from `7e50cd016f`, so when alpha2 is released, tag
+  `7e50cd016f` there as `rp2350-alpha1` before moving `rp2350-releases` to
+  the new pin.
+- Log 8 of 2026-11-07 dropped 0.3 s of logging on the ground after
+  disarm, which no log on `1f8685e9` did. Logs 9, 18 and 19 were clean,
+  but log 25 of 2026-12-08 dropped 141 messages, 0.15 s, on the ground
+  while disarmed (below). Neither drop came in flight. The card's write
+  latency and the 25 MHz microSD clock remain the candidates.
+- The GPS failsafe and #32995's commit 48 remain unflown; the quad has no
+  half-duplex port, so commit 48 needs another device or airframe.
+- The quad's settings for Auto: `WP_ACC_Z` 10 with `WP_SPD_DN` 10 (25
+  by 2026-12-08) make RTL's landing come in fast, and GPS height
+  (`EK3_SRC1_POSZ` 3) wandered 3 m on the ground against the baro's
+  0.3 m on 2026-11-07, and up to about 30 m in flight on 2026-12-08
+  (below). Fly RTL's landing again with `LAND_SPD_HIGH_MS` set or the
+  vertical defaults, and on baro height (`EK3_SRC1_POSZ` 1). Set
+  `LOG_DISARMED` 1 rather than 2, so a USB session does not stop the log
+  until arming (2026-12-08). The PIO OSD on its fractional
+  divider has not run in flight: the quad uses MSP DisplayPort
+  (`OSD_TYPE` 5), and the PIO OSD (`OSD_TYPE` 6) needs a board with
+  analog video.
+- Drop the local load measurement commit, "AP_HAL_ChibiOS: keep load
+  measurement running across threads.txt reads", when
+  ArduPilot/ardupilot#33366 merges; it is not for #32995. It fixes an
+  upstream bug: master's `sysStopLoadMeasure()` only requests a stop,
+  taken at the next idle entry, so the `sysStartLoadMeasure()` straight
+  after it in `Util::thread_info()` does nothing and every other
+  `threads.txt` read freezes LOAD and PEAK, on STM32 as well. #33366's
+  `ca78096f50` makes the same fix for one core; the local commit is its
+  per-core form, which #32995's per-core measurement needs. It also
+  changes STM32 output, so it could not go into #32995's STM32-neutral
+  commits.
+- Take #34474's current head. The branch carries its first version, without
+  the timeout that closes an FTP session whose reply cannot be sent.
+- Mission Planner loads an `.apj` only through the bootloaders rebuilt on
+  2026-12-07 (below). A board on the October bootloader takes this
+  firmware once by `uploader.py`, or the bootloader by BOOTSEL and the
+  UF2; after that, Mission Planner's Bootloader Update installs the new
+  bootloader from the firmware. The release notes must say so.
+  QGroundControl is untried.
+- The rebuilt bootloaders carry the ChibiOS changes since 2026-10-28.
+  RPI_UAVFC has run its new one through boot, erase, program and verify,
+  and installed it from the firmware; Pico2's and Laurel's are built
+  only, and the firmware can now write them.
+- After Disconnect, Mission Planner's firmware load sometimes asks to
+  unplug the board: its own threads take the heartbeats it is waiting
+  for (below). Load firmware while connected.
+- Laurel binaries, once Laurel has flown on the current code.
+- A single UF2 holding the bootloader and the firmware, skipping the
+  parameter area, would make a first install one copy. Needs trying on a
+  board.
+- Raspberry Pi's trademark rules want written consent for the logo outside
+  product listings. The README carries it; no consent is recorded here.
+- The `main` branch still holds the placeholder README from the
+  repository's creation.
+- `grant_push.py` grants only branches of this repository, so a push from
+  `modules/ChibiOS`, as for `rp2350-releases`, has to be run by hand. The
+  submodule has no pre-push hook.
+- A Renode test in this repository's CI, to add when Renode support for
+  the RP2350 is incorporated.
+- R4 boards: measure the current input's disarmed zero at a cold boot and
+  warm, repeat a calibration flight and refit the quad's compass. Then
+  update the port's current-input text (`rp2350/DEVELOPMENT.md`, the
+  RPI_UAVFC README and `defaults.parm`'s comment), which describes only
+  the 82.5k R3 boards and now disagrees with the top-level README. The
+  quad (`99F517D8`) read -4.0 A at a die temperature of 9.4 C and
+  +0.1 A at 17.8 C on a cold boot on 2026-12-08, about 1.7 mV/C at
+  `BATT_AMP_PERVLT` 295, below the README's 2-3 mV/C.
+- The quad's compass: its coupling to battery current fell by about a
+  third between 2026-10-30 and 2026-10-31, so the refitted `COMPASS_MOT`
+  now over-compensates. Find what changed on the airframe; once it is
+  fixed, fly a calibration flight with `COMPASS_MOTCT` 0 and refit.
+  Charger figures for the packs are still owed to anchor the current
+  scale. On 2026-11-07 the coupling was back within 10% of the refit's,
+  so which pack flies, or how it is strapped, is the likelier variable;
+  the compass's static offset also moved about 100 mG between logs 8 and
+  9, when the pack was changed.
+- With `COMPASS_MOTCT` 2 on an R3 board, the current input's drifting
+  zero is applied to the compass on the ground: on 2026-11-07 it turned
+  the heading -8.5 degrees cold and +20 warm, and failed the mag-field
+  arming check. Throttle-based compensation (`COMPASS_MOTCT` 1) fitted the
+  in-flight interference as well and is zero on the ground; not flown.
+- The OSD thread has 96 of 1504 bytes of stack free on 2026-12-05 and
+  2026-12-08, 104 before (`STAK`), with MSP DisplayPort in use. Not
+  investigated.
+- Upstream, not the port: Copter's pre-failsafe yaw reset is served from
+  the GSF and fails the compass for the rest of the flight. On 2026-10-30
+  it fired mid-flip as the GSF lost track and left the yaw 110 degrees
+  wrong; on 2026-10-31 the GSF was 16-35 degrees wrong in Loiter while
+  reporting 0.4-1.4 degrees of spread. Not raised upstream.
+- Radio failsafes on the ground, all disarmed: log 7 of 2026-10-31,
+  logs 17 and 19 of 2026-12-05 and log 25 of 2026-12-08. Log 25's was
+  the receiver: its bytes fell and its link quality restarted from 0,
+  with no byte dropped on the PIO UART, while the transmitter was being
+  handled. The others were not investigated.
+
+## 2026-12-08, evening - #32995 and #35410 folded, alpha2 rebuilt on them
+
+Before alpha2 is published, the late commits on two of its PRs went into
+the commits they amend. Log 25 flew this branch: `abf668fd` is
+`origin/alpha2-auto-acro`, alpha2 at `7239862e92` with ten AutoAcro
+commits, so its CRSF on PIOUART0 is the check the 2026-12-07 review-fix
+entry asked for.
+
+#32995 goes from 108 commits to 104, pushed as `741d943b00` over
+`15126265c8` with the same tree; #1-#8 keep their hashes. Folded:
+
+- `967349abf3`, refusing PIO pins above GPIO31, into #9 and #14;
+- `5a5045c03c`, the faster GET_CRC, into #24;
+- `f328fe4ca2`'s rebuilt bootloaders into #30;
+- `5d2526e4b3`, the DShot150 correction, into #68, whose message said
+  ESC firmware answers only at 300 and 600.
+
+Two stay separate. `98ca79e10c` (now `207159084d`) moves 12
+`WITH_SEMAPHORE()` line numbers on STM32, and #12, the UART driver
+commit it fixes, says it changes no STM32 output. `3f5751ccc7` (now
+`f2585748c9`) moves its helpers into `rp2350_pio.h`, which first appears
+at #34; #32995's other PIO UART fixes stand alone too. The PR
+description now gives 104 commits and corrects its DShot150, Lua and
+bootloader rows.
+
+Every changed commit was built with `commit_sweep.py`:
+
+| | Builds | Result |
+|---|---|---|
+| MatekH743 Copter, `--consistent-builds`, at #9, #13, #14, #24, #30, #68 and #76 | 7 | `.bin` identical to master `caa5f0d272` |
+| MatekF405 Copter and the CubeRedPrimary bootloader at #24 and #76 | 4 | identical to master |
+| RPI_UAVFC Copter, #29-#101 | 61 | all built, no warnings |
+| RPI_UAVFC bootloader, where its inputs change | 27 | all built |
+| Pico2 and Laurel, Copter and bootloader, at their first commit and #101; RPI_UAVFC Plane at #101 | 9 | all built |
+
+#102-#104 have the trees of the old #106-#108.
+
+#35410's `b149fda726`, which keeps the oneshot trigger timer out of IOMCU
+firmware, went into `a8e43601f2`: three commits, pushed as `87264e02ab`
+with the same tree.
+
+alpha2 was rebuilt on both, from 126 commits above #32995 to 80, with the
+tree unchanged but for this entry and the README's `RPLD` line:
+
+- #35410's fold as on the PR, and #35553's `1e99891943` beside its other
+  two commits rather than at the end;
+- the load measurement commit with its rename folded in;
+- `RPLD` and the three PC sampler commits as one, kept for flight
+  testing, and the version commits, after the other local commits;
+- this repository's 56 own commits as four: the tooling and history with
+  `flight-test/`, the CI workflow, and the README.
+
+The old head is local branch
+`pre-rebase/ArduPilot-4.8-rp2350-alpha2-20261208`, and the PRs' old heads
+`pre-fold/32995-20261208` and `pre-fold/35410-20261208`.
+
+## 2026-12-08, flight - `abf668fd` on the Copter quad, and its GPS height
+
+One flight of 251 s in Loiter, log 25, on Andy's quad. The firmware is
+"V4.8.0-rp2350-alpha2 (abf668fd)": alpha2 with the pieces AutoAcro
+needs, on ChibiOS `91406f49`. `abf668fd` is in no local clone. It
+carries #35513's `672da4aa98`, whose collection pattern the log shows;
+the rest of what it carries is not confirmed.
+
+The port was clean:
+
+- the rate loop held 1600 Hz, worst 0.85 ms in flight and 4.70 ms at the
+  arming instant;
+- no long loops, load 38-41%, and 57,760 B free beside a 100 KB
+  scripting heap;
+- nothing dropped on any UART, or on the log in flight;
+- CRSF on PIOUART0 at 420 kbaud took 4.4 KB/s at link quality 97-100.
+
+It is the first flight of a script from #35513's image. With
+`SCR_DEBUG_OPTS` 8 the image message is not logged, but `autoacro.lua`'s
+heap grows 28 B a run, with one collection a second, and the per-run
+collection is skipped only when running from the image. The script ran
+at 0.41 ms median. AutoAcro's display did not run.
+
+GPS height (`EK3_SRC1_POSZ` 3) drifted up to about 30 m from the truth.
+GPS Doppler climb, integrated, tracks the baro, while GPS altitude went
+the other way, with the receiver reporting 2-4 m `VAcc`. As a result:
+
+- Loiter held the wrong height;
+- the min-alt fence (`FENCE_ALT_MIN` -10, `FENCE_ACTION` 0) reported
+  four breaches with the quad 4-20 m up;
+- EKF3's in-flight yaw reset, which waits for 2.5 m of EKF height, came
+  137 s after takeoff.
+
+The quad should fly on baro height.
+
+Also:
+
+- All four ESCs reported telemetry errors 0.8 s after arming, with the
+  motors still stopped in the arming delay: 3.8-6.8%, gone by takeoff.
+  Log 18 of 2026-12-05 has none at arming. Not investigated.
+- The logger dropped 141 messages, 0.15 s, on the ground at 241 s.
+- No log from 449 to 680 s. `LOG_DISARMED` 2 stops disarmed logging once
+  USB is connected, and ChibiOS latches that until reboot, so the
+  arming record and the GPS fix are in the hole.
+- A radio failsafe at 45 s, disarmed, was the receiver: its bytes fell
+  and its link quality restarted from 0, with no byte dropped on the
+  port.
+- The quad still stores `SERVO5_FUNCTION` 120, so GP1 carries the LED
+  signal.
+
+Measurements in `../ardupilot-pr-analysis/32995/bench-2026-12-08.md`.
+
+## 2026-12-08 - alpha2 on #32995 at 15126265c8, Lua in SRAM and fewer collections
+
+alpha2 was rebuilt on #32995's head `15126265c8` with each follow-up PR at
+its current head. Against the previous alpha2 (`f21a6d3de0`) its tree
+changes by three commits:
+
+- #32995's `15126265c8` runs the Lua interpreter, the collector's mark and
+  sweep and object allocation from SRAM, 10.2 KB taken from the heap.
+- #35513's `672da4aa98` stops the full collection after every script run
+  when scripts run from the image, except after a run that gave an object
+  a finalizer or ended a script; otherwise one comes within a second.
+- #35410's `b149fda726` keeps the OneShot trigger timer out of IOMCU
+  firmware; nothing changes on RP2350.
+
+The cherry-picks of #32995's `967349abf3` and `3f5751ccc7` are dropped, as
+the PR head has them. #34474's head `d90898ca0e` adds a wait for room on the
+link that master already has (`4a2081a7c8`); on this base it comes to the
+first version the branch carries, which stays. `672da4aa98` needed its
+constant placed without #35513's Lua coverage code, which the branch does not
+carry.
+
+In Simulation-on-Hardware on the COM15 RPI_UAVFC, flying a 20-move aerobatic
+display with thread statistics off and core 0 profiled over SWD:
+
+| | script runs a second | Lua's share of core 0 | collection's share |
+|---|---|---|---|
+| `f21a6d3de0` | 38.3 | 10.7% | 3.4% |
+| with the interpreter in SRAM | 41.5 | 9.0% | 3.1% |
+| and no per-run collection | 51.1 | 6.6-7.4% | 0.1% |
+
+The Lua heap ran 43-81 KB against 42-49 KB, with no growth. These changes
+have not flown on a real vehicle yet.
+
+## 2026-12-07, night - review fixes: the NeoPixel pin and PIO UART enables
+
+The review bot's round 50 on #32995 had two should-fix items, both real:
+
+- `PAL_PAD()` wraps a pin number modulo 32, so a NeoPixel strip on
+  RPI_UAVFC's output 10 (GPIO41, `BRD_ALT_CONFIG` 1) was bound to GPIO9,
+  motor 1's pin. #32995's `967349abf3` refuses a PIO output above GPIO31.
+- PIOUART changed PIO0's CTRL by read-modify-write, though its two ports
+  share it. `3f5751ccc7` writes through the set and clear aliases.
+
+On the COM15 bench board, with `BRD_ALT_CONFIG` 1, NeoPixel on outputs
+8-10 and a GPS on SERIAL4, so that both PIO UARTs keep restarting their
+ports while they search:
+
+| build | GPIO2 (8) | GPIO5 (9) | GPIO9 (motor 1) | GPIO41 (10) | PIO1 SMs | PIO0 SMs |
+|---|---|---|---|---|---|---|
+| `9fd5211b`, before | PIO1 | PIO1 | PIO1 | PWM | 3 | 4 |
+| `ce303c14`, after | PIO1 | PIO1 | PWM | PWM | 2 | 4 in 80 of 80 samples |
+
+The bench board has no receiver, so the PIO UART change has only been
+checked for running; CRSF on the quad is to be checked before alpha2 is
+pushed. alpha2 also takes #35553's `1e99891943`, which keeps errno
+across `apfs_fclose()`. #35410's `b149fda726` (the trigger timer out of
+IOMCU firmware) is left for the next refresh: it changes no RP2350 code.
+
+## 2026-12-07, night - alpha2 on #32995 at 5d2526e4b3
+
+#32995 gained `729b318c92` (bootloader updates from the firmware) and
+`5d2526e4b3` (the developer notes' DShot150 correction), 105 commits,
+both as fast-forwards. alpha2 was replayed onto it:
+
+- 116 of its commits are identical by `git range-diff`;
+- the Lua image hwdef commit differs only in its context, the comment
+  `729b318c92` rewrote;
+- the cherry-picks of the two new PR commits were dropped;
+- the README's removal of the Plane and Pico 2 items was folded into
+  the commit that releases Plane, with its message corrected.
+
+The tree is the old head's, and the ChibiOS pin is unchanged. The old
+head is local branch `pre-rebase/ArduPilot-4.8-rp2350-alpha2-20261207c`.
+
+## 2026-12-07, evening - ESC passthrough and DShot150 and 300 on the bench
+
+Andy retested ESC passthrough on RPI_UAVFC, and bench tested DShot150
+and DShot300, plain and bidirectional, on alpha2 with the bootloader
+update: all worked. BLHeli_32 ESCs answered bidirectional DShot at both
+rates. The developer notes had said, from AM32 ESCs that did not answer
+at 150 on 2026-11-20, that ESC firmware answers only at 300 and 600;
+that is the AM32 ESCs' limit, and #32995's `5d2526e4b3` corrects it.
+None of it has flown: DShot600 remains the only rate flown.
+
+## 2026-12-07, evening - bootloader updates from the firmware
+
+Mission Planner's Bootloader Update was answered UNSUPPORTED on the
+flight quad: the RP2350 boards were built without bootloader flashing
+(`AP_BOOTLOADER_FLASHING_ENABLED 0`), so a board kept its bootloader
+until someone used BOOTSEL. #32995 gained `729b318c92`, which builds it
+in as on STM32 boards: the board's `Tools/bootloaders` binary goes into
+ROMFS (+14.4 KB of flash on RPI_UAVFC) and the firmware writes it
+through the flash driver parameter storage uses. alpha2 carried it as a
+cherry-pick until the replay above.
+
+On the COM15 bench board, given the October bootloader over SWD:
+
+| step | result |
+|---|---|
+| Bootloader Update, October bootloader | Erasing, Flashing, Flash OK; ACK in 0.5 s, no heartbeat gap |
+| Bootloader Update again | up to date |
+| GET_CRC in the bootloader | 0.70 s (4.61 s on the October one) |
+| parameter write after | stored |
+
+The first attempt hung the main loop. The board had been reset by
+OpenOCD with the probe attached, which left core1 in the boot ROM (the
+case `DEVELOPMENT.md` describes), so every flash operation waited on a
+park handshake core1 could not answer. Flash was untouched. After a
+clean chip reset core1 ran and the update went through.
+
+The flight quad's "unplug the board and plug back in" prompt is Mission
+Planner's own race. After Disconnect, its firmware load reopens the port
+on the main connection and waits 2.2 s for a heartbeat. The board sent
+one within 26 ms of the reopen, but Mission Planner also re-requested
+streams and camera information, whose commands hand the port back to its
+main reader thread, and that thread took the heartbeats. The 09:46 load
+on COM15 got its heartbeat first. On the bench board the first heartbeat
+after a reopen came within 0.1 s in four tries (5, 31 and 60 s closed,
+with and without streams). Loading firmware while connected avoids the
+reopen.
+
+## 2026-12-07, later - alpha2 on #32995 at f328fe4ca2: Mission Planner loads firmware
+
+Mission Planner could not load an `.apj` onto an RP2350 board. Before it
+erases, it asks the bootloader for the CRC of what is in flash (GET_CRC).
+On RP2350 that took 4.61 s: two bit-by-bit passes over the 4 MB
+application area, one of them a padding sum a session that programmed
+nothing throws away. Mission Planner waits about 1.5 s, then reports
+"lost connection with the board". It had erased nothing; the flight quad
+was booted back onto its firmware.
+
+#32995 gained two commits, a fast-forward from `98ca79e10c` (103
+commits):
+
+- `5a5045c03c` uses the table-driven `crc_crc32()`, which gives the same
+  values, and skips the padding sum when nothing was programmed. It is
+  RP2350-only: MatekF405's bootloader code is byte-identical with and
+  without it.
+- `f328fe4ca2` rebuilds the RPI_UAVFC, Pico2 and Laurel bootloaders at
+  it, against the PR's ChibiOS pin.
+
+On the bench RPI_UAVFC, its new bootloader written over SWD:
+
+| | GET_CRC |
+|---|---|
+| before programming | 0.70 s (three of three; 4.61 s on the old bootloader) |
+| after programming | 0.90 s, verify matched |
+
+Mission Planner then loaded alpha2's `.apj`: erase 2.2 s, program 41 s,
+verify 0.92 s.
+
+A board keeps its bootloader until one is installed by BOOTSEL and the
+UF2, since the firmware cannot rewrite it.
+
+alpha2's 114 commits above the PR replayed onto it unchanged (all
+identical by `git range-diff`). The tree differs from the old head by
+exactly the two commits, and the ChibiOS pin is unchanged. The old head is
+local branch `pre-rebase/ArduPilot-4.8-rp2350-alpha2-20261207b`.
+
+## 2026-12-07 - alpha2 on #32995 at 98ca79e10c: the USB boot stall fix
+
+#32995 gained one commit, `98ca79e10c` "AP_HAL_ChibiOS: stop RP2350 USB
+writes waiting on a port nobody reads", pushed as a fast-forward from
+`8d92a7ba72` (101 commits). It folds:
+
+- the first version, `ca60a620ea`;
+- the third version's `amend!`;
+- a `fixup!` adding round three's state check, so the drain tests
+  `sdu->state` before touching `sdu->config`.
+
+The fold left the tree as it was. The branch's content is the patch that
+built with no warnings for Pico2, RPI_UAVFC and Laurel, and that ran 10
+more closed-port boots on the Pico 2 with no 0x8000.
+
+alpha2's 111 commits above the PR replayed onto it unchanged (all
+identical by `git range-diff`). The tree differs from the old head by
+exactly the new commit, and the ChibiOS pin is unchanged. The old head
+is local branch `pre-rebase/ArduPilot-4.8-rp2350-alpha2-20261207`. The
+firmware is now the one flown on 2026-12-05 plus this USB commit.
+
+## 2026-12-06 - the Pico 2 with a probe: two clean soaks
+
+A picoprobe was wired to the Pico 2's SWD pads. OpenOCD attached without
+halting it and was released before any reboot. The old bootloader's 32
+KB were read over SWD, identical to the MAVFTP read of 2026-12-05, and
+backed up.
+
+Then two 60-cycle soaks (`soak.py`). Each cycle reboots and keeps the
+USB port closed for 15 s through the boot:
+
+- **On the old bootloader:** boots 60-119.
+- **On the committed `Pico2_bl.bin`,** written over SWD, read back
+  identical, and handing over to the app: boots 120-179.
+
+All 120 boots came back with no 0x8000, so the USB fix holds. The
+vanishing of 2026-12-05 did not recur. OpenOCD reports the Pico 2's
+flash as a Winbond W25Q32JV.
+
+Round three of the fix's review closes round two's findings, bar a stale
+mark across an unseen reconnect, which clears itself. It found one new
+hazard: the drain reads `sdu->config` after a sleep without checking the
+driver is still running, so an `_end()` on the port meanwhile would
+fault. The loop already does this in #32995; the fix is to check the
+state first.
+
+Details in `../ardupilot-pr-analysis/32995/bench-2026-12-05-pico2.md`,
+section 6.
+
+## 2026-12-05, evening - the Pico 2 on alpha2, and a USB boot stall
+
+The Pico2 build of alpha2 `ee17c32c` ran on the bench Pico 2, which had
+never run RXDELAY 3. Its firmware is identical to the `8d7e3988` flown
+that day. Results:
+
+- it uploaded and verified, and came back on USB in thirteen of thirteen
+  boots;
+- 24% load, and 257 KB free, 15 KB more than the November firmware it
+  replaced;
+- it read its whole app back byte for byte through `@SYS/flash.bin`.
+
+The Pico 2's bootloader is an older build than the committed
+`Pico2_bl.bin`, and the app cannot replace it.
+
+Every boot made before any program held the USB port open latched
+internal error 0x8000 (`main_loop_stk`) and refused to arm:
+
+- after both uploads;
+- reboots with the port first opened 15 or 60 s later;
+- never with the port opened within a second, nor for a port closed 65 s
+  while running.
+
+The November firmware had it too. A debug build counted the cause. With
+`HAL_USB_CDC_DIRECT_IO`, each USB write that queued bytes waited out
+`usb_tx_poll_drain()`'s 10 ms for a transfer Windows does not collect
+until a program opens the port: 112 waits and 1.3 s in the first 6 s,
+one main loop pass taking 0.91 s.
+
+The fix (local, see Open work) stops waiting once a drain has spent its
+whole 10 ms without the output queue's read pointer moving, until it
+moves. With it:
+
+- the main thread's drains took 3 ms;
+- no boot in 12 latched the error;
+- parameter download (81-83 s) and a 1.3 MB MAVFTP read (38-77 s
+  before, 38-67 s after) did not change.
+
+Two Codex rounds of a quick `/pr-review` shaped it: the first two
+versions latched on whether the endpoint looked idle, which a working
+host streaming back-to-back transfers could fake.
+
+Twice the Pico 2 then dropped off USB entirely after a boot, needing a
+replug:
+
+- once on a debug build that scanned the main thread's stack, which was
+  blamed at first;
+- once on the fix's third version, after a reboot with the port closed.
+
+That boot counted itself (`STAT_BOOTCNT` 57) and no further boot until
+the replug. The watchdog is on (`BRD_OPTIONS` 1), and Pico2 builds no
+crash dump. Two in 31 boots across nine builds; the release build went 0
+in 13, which does not clear it. The board is left on the fix's third
+version, boot 58.
+
+The README's known limitations now give ESC passthrough (AM32 on
+RPI_UAVFC only), DShot150 and DShot300 (bench only), and the 200 MHz
+clock as flown on RPI_UAVFC.
+
+Measurements, the debug patches and the bench scripts are in
+`../ardupilot-pr-analysis/32995/bench-2026-12-05-pico2.md`.
+
+## 2026-12-05, squash - alpha2 on the squashed #32995 at 8d92a7ba72
+
+#32995 was squashed from 119 commits to 100 with a byte-identical tree.
+Review fixes, notes and three ChibiOS pin bumps went into the commits they
+amend, and it was force-pushed as `8d92a7ba72`. The fold map and the
+every-commit builds are in `../ardupilot-pr-analysis/32995/README.md`.
+STM32 output is byte-identical to master at #1, #13 and #76.
+
+alpha2's 106 commits above the PR replayed onto it unchanged (all
+identical by `git range-diff`), and the tree is the same. The head is
+`2bfc1814b3`; the old head is local branch
+`pre-rebase/ArduPilot-4.8-rp2350-alpha2-20261205c`. The firmware is the
+one flown today.
+
+## 2026-12-05, flights - alpha2 `8d7e3988` on the Copter quad
+
+Two flights in Acro and Loiter on Andy's quad, the first of this branch.
+They are the first flights of:
+
+- #35395's rate thread on Copter;
+- #35358's notch;
+- #35550;
+- RXDELAY 3.
+
+The port was as clean as on 2026-11-07:
+
+- the rate loop held 1600 Hz, worst 0.88 ms in flight, and reported
+  "Rate CPU normal" at arming;
+- no long loops;
+- load 30-40% in flight;
+- nothing dropped on the log or any UART.
+
+Free heap is 15.7 KB above 2026-11-07's, in line with #35550's 15.4 KB
+on the bench. The notch takes the motor bands down 29-32 dB at the
+fundamental and 22-45 dB above it, leaving under 0.17 deg/s above 80 Hz.
+
+Every "GPS Glitch or Compass error" was the receiver's speed accuracy, as
+before. In flight it had 9 satellites and 1.0 m/s against 12 and 0.36
+m/s on 2026-11-07, on unchanged hardware. Two EKF failsafes, at 148.6 s
+and 170.3 s of log 19, came from the velocity test in hard Acro turns,
+with the compass test ratio at 0.15 or below. Acro took no action.
+
+Single-precision Replay built with and without #35550 reproduces both
+failsafes at the same times as the flight. The two builds differ by 3 mm
+at most and by 0.01 in any test ratio.
+
+Log 19 had `SCR_ENABLE` 1, costing 45.7 KB of heap and no measurable
+load, but no script ran. The quad that ran a script from a flash image
+on the bench is another board. In log 18, the mode switch passed through
+Auto for 0.3 s (`FLTMODE2` 3) and started the mission's takeoff.
+
+Measurements in `../ardupilot-pr-analysis/32995/bench-2026-12-05.md`.
+
+## 2026-12-05, flights - Plane on alpha2 `8d7e3988` on the flight wing
+
+Five logs from the flight wing, before the quad's flights: the first
+Plane flights on the port (`STAT_FLTCNT` 0 at the first). It runs
+`SCHED_LOOP_RATE` 200 (50 in November) and a Lua CRSF menu script. These
+were the first flights of:
+
+- OneShot on RP2350, on its elevons;
+- output 8 at function 0;
+- Plane's SRAM placement.
+
+The port was clean throughout: 200 Hz with no long loops, load 22-26%,
+nothing dropped. The motor's bidirectional DShot600 telemetry came back
+at 74-94 Hz with errors averaging under 0.1%. Both elevons followed their
+OneShot commands.
+
+The last launch crashed, and the port did not cause it. The pitch
+controller drove the wing into the ground:
+
+- **The setup:** the wing was held about 86 deg nose-up in TAKEOFF, with
+  the takeoff attitude check off (`FLIGHT_OPTIONS` 4).
+- **The reset:** near vertical, DCM's Euler roll passed 90 deg. Plane's
+  fixed-wing pitch controller took that for inverted flight and reset its
+  input shaping (upstream `7e7960e032`) to error/tau, -170 deg/s.
+- **The overshoot:** when shaping resumed, the shaped pitch target
+  overshot to -67 deg against a demand of 20 deg.
+- **The impact:** the elevator stayed full nose-down until the wing was
+  through level, too low to pull out, and it hit the ground at 20 m/s,
+  3.5 s after launch.
+
+The attitude estimates agree with each other, and nothing rebooted. Two
+launches before it were refused at 80 deg by that check, and one of them
+was thrown with the motor at idle and fell. Upstream master has the same
+code.
+
+Measurements in `../ardupilot-pr-analysis/32995/bench-2026-12-05-wing.md`.
+
+## 2026-12-05, later - alpha2 on #32995 at dddd252319: RXDELAY 3
+
+The alpha2 branch moves from #32995 at `beb7d760b8` to `dddd252319`,
+three commits on. The RP2350 reads its 100 MHz flash with RXDELAY 3
+rather than 2, for margin, after James Adams' hardware testing; the
+ChibiOS side (ArduPilot/ChibiOS#113's head `ed1d9582b3`) writes an
+RXDELAY above CLKDIV only once PLL_SYS clocks the core. On the RPI_UAVFC
+bench, two reads of the whole app through the uncached XIP alias matched
+the `.bin`, and a cold reset and three reboots each came up with RXDELAY
+3; Laurel and Pico2 have not run it. This branch (`24d9ea79`) booted on
+the Copter test quad as the previous refresh did: rate thread 1611 Hz,
+EKF3 active, 163,576 B free, and `LED_roll.lua` run from its flash image
+with `SCR_ENABLE` 1.
+
+The ChibiOS pin moves from `f92aa3d2bd` to `91406f4906`: #113's RXDELAY
+commit cherry-picked onto the old pin, so the pin is #113's head with
+#115 in it and descends from the old one. fossuav/ChibiOS's
+`rp2350-alpha2` branch was fast-forwarded to it, so every alpha2 pushed
+before still clones.
+
+A local commit makes #35513's spare flash leave out all eight pages of a
+quad-page parameter store, which it counted as two. Nothing changes on
+these boards, whose storage is below the firmware.
+
+The other 102 commits above the PR replayed unchanged (`git range-diff`:
+all identical); only the ChibiOS pin commit was redone. The old head is
+local branch `pre-rebase/ArduPilot-4.8-rp2350-alpha2-20261205b`.
+
+## 2026-12-05 - alpha2 on #32995 at beb7d760b8, with #35550, #35552-#35554 and #35513
+
+The alpha2 branch moves from #32995 at `90fb974382` to `beb7d760b8`: the
+same 100 commits rebased onto master of 2026-11-27 (`caa5f0d272`), with
+one line of context changed in `AP_Bootloader: add RP2350 support`. It
+takes five more pull requests after #35410:
+
+- #35550 computes EKF3's covariance prediction from the structure of the
+  state transition matrix, in loops, instead of SymPy's expanded
+  equations. On RP2350 the function and its helper take 3.6 KB of SRAM
+  where it took 19.1 KB, so the heap gains 15.4 KB, and a prediction
+  costs 14 us more (23,378 against 20,560 cycles, about 0.14% of core0
+  at 100 Hz). A local commit keeps `EKF3_predict_covariance` in SRAM
+  through the RAMFUNC2 registry.
+- #35513, a draft, runs Lua scripts from an image of their compiled code
+  in the flash after the firmware, so their code no longer takes the
+  scripting heap. A local hwdef commit turns it on for RPI_UAVFC, Pico2
+  and Laurel. Their parameter storage is in the reserved flash below the
+  firmware, apart from the image's pages.
+- #35552, #35553 and #35554 were split out of #35513: AP_Param keeps its
+  parameter count as a script adds parameters (a script adding 52 took
+  19.9 s to load on RPI_UAVFC, 0.9 s with it), AP_Filesystem reports a
+  failed read as an error rather than the end of the file, and an
+  STM32L4+ erase fix that changes nothing here. The branch takes them as
+  their own PRs and leaves out #35513's copies, which are the same
+  patches.
+
+Bench only (`../ardupilot-pr-analysis/35550/` and
+`../ardupilot-pr-analysis/35513/`). #35550 was timed on the RPI_UAVFC
+quad on alpha2 with the PR's review fixes. #35513's back-to-back bench
+ran at its head `564cb23d39`; the head carried here, `43c606c58d`, has
+since changed how the image's check value is computed. The branch itself
+booted on the Copter test quad (`136d8dc2`): rate thread 1611 Hz, EKF3
+active, 163,576 B free. With `SCR_ENABLE` 1 it built a 5 KB image of
+`LED_roll.lua` at scripting start and ran the script from it, leaving
+117,232 B free beside the 50 KB scripting heap.
+
+The 77 commits above the PR replayed onto the new head unchanged (all
+identical by `git range-diff`); the 23 new ones go after #35410's, and
+the two local ones after the other local commits. One conflict, in
+`AP_Scripting_config.h`, came from master's Lua coverage hook
+(`dd67fde972`), which is newer than #32995's base; it was resolved to
+#35513's image block alone. Copter builds for RPI_UAVFC, Pico2 and
+Laurel, Plane for RPI_UAVFC, and the three bootloaders. These boards
+reserve no `SPARE_FLASH_KB`, so #35513's bootloader change does not apply
+to them and the committed bootloaders stay. The old head is local branch
+`pre-rebase/ArduPilot-4.8-rp2350-alpha2-20261205`.
+
+## 2026-11-27, later - alpha2 on #32995 at 90fb974382: the buzzer pads
+
+The flight wing, flashed with alpha2 `6d5570e1d2` and powered on the
+bench, showed four faults, none of them in the firmware. The ESC's signal
+lead was on the LED connector, so bidirectional DShot on output 1 never
+had a reply: the PIO state machine restarted about 510 times a second and
+sent a frame every second update. The GPS, one elevon servo and the
+battery reading were put right on the bench as well. The buzzer was
+silent, with no ", buzzer off": it is a module with its own on/off
+switch, and the switch was off.
+
+Before that turned up, the Copter test quad showed GPIO3 toggling at
+4 kHz with 50% duty during a tune and idle otherwise, so the firmware
+drives it. The schematic showed that the board has no buzzer of its own:
+GPIO3 switches a MOSFET on the low side of the BZ pad, and a buzzer goes
+across the BZ and 3V3 pads, + to 3V3. The hwdef said a transducer was
+fitted, taken from another design that fits one; #32995's `90fb974382`
+corrects the hwdef, the board README and the hardware notes, and the
+README here lists it. The entry below said the wing's buzzer plays; that
+was its PWM in the registers only, and it is corrected there.
+
+The 76 commits above the PR replayed onto the new head without
+conflicts. The old head is `6d5570e1d2`.
+
+## 2026-11-27 - alpha2 on #32995 at 81a63460db: OneShot, with #35410
+
+The alpha2 branch moves from #32995 at `6ce2608538` to `81a63460db`, four
+commits on, and takes #35410 after #35358:
+
+- OneShot and OneShot125 run on RP2350. Its PWM has no one-pulse mode, so
+  a oneshot group's counter runs to TOP 0xFFFF and each trigger writes TOP
+  into it, wrapping it on the next count. Before, OneShot was refused and
+  those outputs fell back to plain PWM: Plane's `ONESHOT_MASK` servos ran
+  at 50 Hz.
+- On RPI_UAVFC, output 8 with function 0 is left out of its group, so the
+  buzzer keeps the PWM slice they share. Before, function 0 took it and
+  the RCOut banner said ", buzzer off".
+- #35410 stops the fast rate loop waiting for each OneShot pulse. With
+  `FSTRATE_ENABLE` and OneShot motors a 1591 Hz rate thread ran at about
+  940 Hz; that is upstream behaviour, which RP2350 met once OneShot ran.
+
+Bench only (`../ardupilot-pr-analysis/32995/bench-2026-11-27-oneshot-buzzer.md`
+and `../ardupilot-pr-analysis/35410/`). The flight wing's `ONESHOT_MASK`
+elevons got 1500 us pulses at the loop rate, and with output 8 at
+function 0 its buzzer's PWM ran at 4 kHz, seen in the registers only
+(2026-11-27, later). On the Copter test quad the rate thread held
+1591 Hz with OneShot motors, a dt median of 674 us against 1062 us, and
+the motors got 896 pulses a second against 921 before. The flight wing
+runs a OneShot build from before this refresh, local `a600ccc8d7`, with
+`SCHED_LOOP_RATE` 50.
+
+The 72 commits above the PR replayed onto the new head without conflicts,
+#35410's three after #35358's, and the tree differs from the old alpha2
+only in the five files the new commits change. The old head is local
+branch `pre-rebase/ArduPilot-4.8-rp2350-alpha2-20261127`.
+
+## 2026-11-26 - alpha2 on #32995 at 6ce2608538: RPI_UAVFC outputs 5-10
+
+The alpha2 branch moves from #32995 at `b9db33af08` to its head
+`6ce2608538`, 18 commits on. Six are the PR's own: Rover's hot code
+placed in SRAM, the placement registry scripts, and waf's
+`--rp2350-relocate`. Twelve add RPI_UAVFC's servo outputs, local to this
+branch until today:
+
+- The Spare IO pads GP1-GP3 are servo outputs 5-7, and the LED connector
+  moves from output 5 to output 8, with `SERVO8_FUNCTION` 120 its default.
+- RP2350 supports alternative configs, with PWM outputs, and
+  `BRD_ALT_CONFIG` 1 makes the ESC connector's TEL pin and the DVTX
+  connector's SBUS pin outputs 9 and 10.
+- Output 8 shares its PWM slice with the buzzer. Given any function but an
+  LED strip, the output has the slice, the buzzer is off, and the RCOut
+  banner ends ", buzzer off".
+- The settings every RP2350 board shares moved out of the three hwdefs
+  into `rp2350_halconf.h`, `rp2350_mcuconf.h` and `PICO2.py`, leaving
+  Copter, Plane and the bootloaders byte-identical.
+
+All of it was bench-tested on an RPI_UAVFC on 2026-11-26
+(`../ardupilot-pr-analysis/32995/bench-2026-11-26-buzzer-outputs.md`):
+each output's pulse read back over SWD, and the buzzer's tone measured
+with the LED connector as a strip, as a servo output and as a script's
+strip. The script's strip left the buzzer at 2.66 kHz instead of 4 kHz;
+the buzzer commit now restarts the slice on the tone alarm's clock. None
+of it has flown.
+
+The 63 commits above the PR replayed onto the new head with two
+conflicts, both where the PR's hwdef cleanup meets the local QuadPlane
+loop rate: the RPI_UAVFC and Laurel hwdefs, and the developer notes'
+loop-rate table. Apart from the six PR commits the tree is the one this
+work had on the old alpha2. RPI_UAVFC, Laurel and Pico2 build Copter,
+Plane and the bootloader.
+
+## 2026-11-26 - the notch's sine and cosine without libm, #35358
+
+ArduPilot/ardupilot#35358 joins alpha2 after #35395, at its PR head
+`bd5a581d84`. The harmonic notch now computes the sine and cosine of each
+notch it re-centres together, from Cephes' polynomials, instead of
+calling libm's `sinf()` and `cosf()`, which run from flash on the RP2350.
+A local registry commit places its helper, `calculate_sinf_cosf()`, in
+SRAM beside its caller. On the bench on 2026-11-23, Copter with RPM
+notches, it took core1 from 67.3% to 59.8% busy
+(`../ardupilot-pr-analysis/32995/bench-2026-11-23.md`, sections 14 and
+16). Its unit test holds every coefficient within 6e-7 of the exact
+design, and Copter and Plane build with it for every board. Its
+attenuation has not been checked in flight.
+
+## 2026-11-26 - alpha2 with QuadPlane's rate thread from #35395
+
+The alpha2 branch, on #32995 at `b9db33af08` since 2026-11-25, now
+carries ArduPilot/ardupilot#35395 after the other follow-up PRs. #35395
+moves Copter's rate thread into AP_Vehicle and lets QuadPlane run its
+VTOL rate controller in it, through `Q_FSTRATE_ENABLE` and
+`Q_FSTRATE_DIV`. The branch carries its head, `a6159c5891`, except that
+the moved code keeps what this branch had already changed in Copter's:
+#32995's board-set stack size (`AP_RATE_THREAD_STACK_SIZE`, 3072 on these
+boards against master's 1536) and separate-core overrun test, and
+#34436's notch update rate. The RP2350 SRAM registry commits sit between
+#35395's where a commit needs them to build, and four local commits
+follow: QuadPlane's 200 Hz main loop and rate thread defaults on RPI_UAVFC
+and Laurel, their documentation, and removing the dropped-sample print
+that stalled DShot. Every new commit builds Copter and Plane for
+RPI_UAVFC. The branch was built as `rp2350-quadplane-rate-thread`; the
+alpha2 branch before it is `dcf0858c76`.
+
+Copter now runs its rate thread from AP_Vehicle. The code is Copter's,
+moved, and #35395's SITL autotests cover it, but it has not run on Copter
+hardware.
+
+QuadPlane on the wing's bench, ArduPlane `dfba74c2`
+(`../ardupilot-pr-analysis/32995/bench-2026-11-26-quadplane.md`):
+#35395's review moved `calc_pwm()` from the thread to the main loop, so
+the thread only sends finished outputs. Disarmed in FBWA with the stick
+at 1800, the forward throttle stayed at its minimum in all 694 samples.
+The thread at 1.6 kHz with a 200 Hz main loop saves 10 points of core0
+against QuadPlane at 300 Hz without it, as before the review, and core1
+is 10 points less busy than with the earlier version (`488cd840ff`,
+benched on 2026-11-25 and kept as
+`pre-refresh/rp2350-quadplane-rate-thread-20261126-0846`). No long loops
+armed. The ESC calibration change has run only in SITL. QuadPlane has not
+flown on the port.
+
+## 2026-11-07 - an Auto mission on the alpha2 branch
+
+Log 9, an hour after log 8, on a fresh pack and with `EK3_SRC1_POSZ`
+changed from baro to GPS: takeoff to 25 m, ten spline waypoints and RTL,
+the first Auto flight on the port. The port was as clean as in log 8,
+with a worst rate-loop gap of 0.93 ms in flight and nothing dropped, and
+the 13 mission items stored and read back. Every waypoint was reached,
+within 0.8-4.8 m.
+
+The quad's waypoint settings (`WP_SPD` 40, `WP_ACC` 60, `WP_ACC_CNR` 80,
+`WP_JERK` 120) ask for more than its 30 degree lean limit gives, so it
+flew at the limit for 94% of the mission and fell up to 17 m behind its
+target on tight turns. RTL came home and began to land, but never slowed
+to `LAND_SPD_MS`: `WP_ACC_Z` 10 with `WP_SPD_DN` 10 starts the slowdown too
+late (in SITL it touches down at 0.8 m/s with both, 0.5 with either alone
+or with `LAND_SPD_HIGH_MS` 2), and GPS height had wandered 3 m on the
+ground, so home was set low. The pilot took over at about 0.7 m. Both are
+configuration, not the port.
+
+Measurements in `../ardupilot-pr-analysis/32995/bench-2026-11-07.md`,
+"Log 9".
+
+## 2026-11-07 - first flights of the alpha2 branch
+
+Two flights in one log from Andy's quad on `4d4220d940`, this branch, with
+the parameters of the last flight on `1f8685e9` but for the gyro
+calibration. #32995's head has since moved to `1fcec947c5`, whose tree is
+identical to `f0f78b48ec`, so the flown code is the PR's. These are the
+first flights of the 200 MHz clocks, the continuous-read flash, the new
+SRAM placement and bidirectional DShot's fractional PIO divider. The PIO
+OSD did not run, as the quad uses MSP DisplayPort.
+
+The port was clean in flight: rate loop 1600 Hz with a worst gap of 0.91
+ms, 2.23 ms at the arming instant against 4.3-6.5 ms on `1f8685e9`, no long
+loops at any time, nothing dropped on any UART, and DShot telemetry from
+all four ESCs with no errors. Scheduler load fell from 54-69% in flight to
+29-41%, and from 57% to 32% disarmed, about twice the fall the bench
+measured. Free heap is about 6 KB less. 281 log messages, 0.3 s of every
+stream, were dropped on the ground 1.4 s after the last disarm while both
+loops ran normally; the card's write latency and the new 25 MHz microSD
+clock are the candidates. Nothing on `1f8685e9` dropped.
+
+RTL flew for the first time, by switch: home from 34 m at 20 m, a 3.4 m
+overshoot, held within 1 m, and its descent begun before the pilot took
+over at about 11 m. Its landing, Auto, the GPS failsafe and #32995's
+commit 48 remain unflown.
+
+The GPS took 13 minutes to reach an EKF origin, as on the first power-up
+of 2026-10-29 and 2026-10-31. Meanwhile the board warmed to 25 degC and
+the current input read up to 7 A with the motors stopped, which
+`COMPASS_MOT` turned into up to 176 mG on the compass: the mag-field
+arming check failed on it, and would have read half as much without.
+The compass's coupling to battery current was back near 2026-10-30's.
+
+Measurements in `../ardupilot-pr-analysis/32995/bench-2026-11-07.md`.
+
+## 2026-11-07 - alpha2 branch on #32995 at f0f78b48ec, 200 MHz
+
+`ArduPilot-4.8-rp2350-alpha2`, for the next release, was rebuilt on
+#32995's head `f0f78b48ec`: 71 commits on master `2f3644c90e`, of which
+the first 55 are the `e45dae01b1` the branch already carried. Master,
+the follow-up PRs, the local commits and this repository's commits are
+unchanged: 29 of the 30 replayed commits have the same patch, and
+#34477's ChibiOS update differs only in its pin. Apart from the pin, the
+tree changed exactly as #32995 did. The branch as it was is kept locally
+as `pre-rebase/ArduPilot-4.8-rp2350-alpha2-20261107`.
+
+The 16 new commits run all three boards at 200 MHz from a 1200 MHz VCO,
+with the flash at 100 MHz in continuous read and 3 clocks between reads,
+in place of 225 MHz with a 75 MHz flash clock. Bidirectional DShot and the
+OSD take fractional PIO dividers to suit. More of both cores' hot paths
+move to SRAM, external AHRS is compiled out (40 KB of flash, 544 bytes
+more heap), `Scheduler::delay()` drops a 64-bit divide, and SPI runs at
+the fastest clock not above the request, which puts the microSD at 25
+MHz. On the RPI_UAVFC bench, armed with DShot, logging and the OSD,
+#32995 measures the scheduler load at 36% at 225 MHz, 31% at 200 MHz,
+and 25% with the core0 placement and external AHRS out. RPI_UAVFC's
+flash read window was swept; Laurel and a Pico 2 read their whole flash
+back correctly at 200 MHz. All of it is bench only: nothing
+has flown. The bootloaders are not rebuilt, as #32995 changes no
+`hwdef-bl.dat`.
+
+They need #113's new head, `39ed91cb62`, which adds the continuous read
+and deselect time, off unless a board defines them. #115 was reapplied
+on it unchanged (same patch-id) as `f92aa3d2bd`, now the pin, held
+locally on branch `rp2350-alpha2` in `modules/ChibiOS`.
+
+RPI_UAVFC, Pico2 and Laurel build Copter and the bootloader with no
+warnings, as CI does; RPI_UAVFC's Copter uses 1423236 bytes of flash.
+Not yet run on a board.
+
+## 2026-11-02 - rp2350-alpha1
+
+ArduCopter 4.8.0-dev for RPI_UAVFC and Pico2, tagged at `5548cfd4c3` and
+published 2026-11-02 10:35 UTC as "ArduCopter 4.8.0-dev for RP2350 alpha1
+(2026-11-02)", with the same 16 files as `rp2350-20261027`. "alpha1" is
+the release's name only: the firmware reports `ArduCopter V4.8.0-dev
+(324af528)`, the commit's ID when it was built, before the branch's
+history was rewritten on 2026-11-04. It is not marked pre-release, so
+`releases/latest` serves it. As before, it was created as a draft with
+`gh` and published from the GitHub page.
+
+`5548cfd4c3` differs from `1f8685e9`, the build flown on 2026-10-29, 30
+and 31 (eleven flights in Stabilize, Alt Hold, Loiter and Acro), only in
+files the firmware is not built from, so the release is the flown code.
+RTL, Auto, the GPS failsafe and #32995's commit 48 remain unflown.
+
+Since `rp2350-20261027` the firmware has changed only by #32995 moving
+from `1b8b7e68cf` to `e45dae01b1` (2026-10-28 below): the rebuilt
+bootloaders with the fast erase and `GET_CRC` fixes, the half-duplex PIO
+UART echo window, `@SYS/flash.bin` on the XIP window, and Pico2's
+defaults. Master, the follow-up PRs and the local commits are unchanged,
+and `uploader.py` is byte-identical to the last release's. The notes tell
+users to install the new bootloader when upgrading, and give the current
+input and compass compensation limitations from the README. They also say
+the flights had no long loops in any log, which holds only in flight: log
+7 of 2026-10-31 had one at the arming instant, on the ground.
+
+The ChibiOS pin is still `7e50cd016f`, the head of fossuav/ChibiOS
+`rp2350-releases` and tagged `rp2350-20261027` there, so nothing was
+pushed to it. The fresh-clone check of 2026-10-27, that a `git clone
+--recurse-submodules` builds byte-identical firmware, was not repeated;
+`build_release.sh` reused the existing build directories.
+
+## 2026-10-31 - release-testing flights on 1f8685e9
+
+Two logs, three flights, from Andy's quad on `1f8685e9`, with no parameter
+changed since the last flight of 2026-10-30. The port was clean again:
+rate loop 1600 Hz with a worst gap in flight of 1.05 ms, the IMU reaching
+the EKF every 5.00 ms, nothing dropped, no EKF failsafe or emergency yaw
+reset. Log 7's one long loop, and rate-loop gaps of 5-6 ms on two of the
+flights, come at the arming instant, on the ground at spin-arm: the
+parameter save that arming
+makes, which `AP_STORAGE_NO_WRITE_WHILE_ARMED` keeps out of flight.
+2026-10-30's flights show the same at arming (4.3-6.5 ms), which its
+"worst armed gap" missed by counting the flights only. Every
+`SERIALn_OPTIONS` is still 0, so commit 48 is still unflown.
+
+The compass was no longer compensated: in Acro it read 40 degrees and
+more off the EKF's heading at high throttle, against 6-10 the day before.
+Its coupling to battery current fell by about a third overnight while the
+current input's scale stayed the same, so 40-48% of what the refitted
+`COMPASS_MOT` applies is now excess. What changed on the airframe is not
+known. The EKF yaw stayed within about 6 degrees of true throughout,
+checked against GPS acceleration.
+
+Measurements in `../ardupilot-pr-analysis/32995/bench-2026-10-31.md`.
+
+## 2026-10-30 - release-testing flights on 1f8685e9
+
+Four logs from Andy's quad on `1f8685e9`, the tree this branch still has.
+The port was clean on every flight: rate loop 1600 Hz with a worst gap in
+flight of 1.07 ms, no long loops, the IMU reaching the EKF every 5.00 ms,
+nothing dropped. No port runs half duplex, so #32995's commit 48 is still
+unflown.
+
+Flight 2 had three EKF failsafes in Acro and a lean. The compass caused
+them. Motor current left up to 480 mG of interference against a 150 mG
+horizontal field, because the current input read 5.8 times low and the old
+`COMPASS_MOT` was too small and misdirected besides. A pre-failsafe yaw
+reset then took the GSF's yaw mid-flip and locked the compass out.
+
+On this quad (a modified R3 and an iFlight BLITZ E55) the current input
+tracks load at 3.2-3.7 mV/A against the eRPM current model, on a zero
+that drifts 1.9-2.9 mV/degC with board temperature. The model read about
+30% low against the charger on 2026-10-29, so the true gain may be nearer
+2.4 mV/A; charger figures for these packs would settle it. With `BATT_AMP_PERVLT` 295, `BATT_AMP_OFFSET` 0.035 and
+the compass refitted from a calibration flight, Acro flew clean: no
+failsafe or yaw reset, and the compass within 7-9 degrees of the EKF's
+heading at every throttle, against 48-68 before. The top-level README's
+Known Limitations now give the current input's gain and drift, and their
+effect on compass motor compensation.
+
+Measurements in `../ardupilot-pr-analysis/32995/bench-2026-10-30.md`.
+
+## 2026-10-29 - first flights on e45dae01b1, this repository's commits squashed
+
+`1f8685e9a7` flew twice on Andy's quad (RPI_UAVFC, a modified R3), the
+first flights of #32995 at `e45dae01b1`: rate loop 1600 Hz, worst gap 0.97
+ms, no log drops. They do not clear #32995's two commits on top: no port
+on the quad runs half duplex, so 48's echo window never ran, and 49's
+receive FIFO bound cannot be reached by a working state machine. The
+GPS's failure to fix in those flights was the receiver recovering, not
+the firmware. Measurements are in
+`../ardupilot-pr-analysis/32995/bench-2026-10-29.md`.
+
+The planned fold of the two local load measurement commits into #32995
+was dropped, as Open work explains.
+
+This repository's own 18 commits, the top-level README and its photo,
+this directory and the build workflow, were squashed into three, with the
+tree unchanged.
+
+## 2026-10-28 - #32995 at e45dae01b1, with the PIO UART echo fix
+
+Last, #32995 moved to `e45dae01b1`, 55 commits on master `2f3644c90e`, and
+this branch was rebuilt on it. The bootloader's fast erase now skips a 64
+KB block only when its first and last 4 KB pages both read erased, which
+catches the RP2350-E10 UF2 workaround page at the top of flash (on a Pico
+2 it survived and failed `uploader.py --verify-firmware-is`);
+`uploader.py --force-erase` erases every block, and `GET_CRC` in a session
+that uploaded nothing returns the readback. Laurel's bad-firmware beep is
+gone, as its buzzer is not self-oscillating. All three bootloader binaries
+are rebuilt. Two new commits make `@SYS/flash.bin` read the RP2350's XIP
+window rather than STM32's `0x08000000`. The PIO UART commits are now
+`2f880ec7b4` and `854679d856`. The rebuild changed exactly what #32995
+changed, the bootloader binaries included; RPI_UAVFC, Pico2 and Laurel
+build with no warnings, and so does the RPI_UAVFC bootloader.
+
+Before that, #32995 moved to `d5cb7ecb59`, still 53 commits on
+master `2f3644c90e`, and this branch was rebuilt on it. The two PIO UART
+commits moved unchanged to 48 and 49, as `426f25a3bb` and `afd80cc619`,
+ahead of the four STM32-changing commits. The other changes are to the
+boards: the `Perf:` debug report is off on Pico2 and Laurel, and Pico2
+defaults to no log backend (it has no microSD, so MAVLink logging failed
+pre-arm until a GCS streamed it; `LOG_BACKEND_TYPE` 2 turns it back on)
+and sets accelerometer offsets so that only RC fails its pre-arm checks.
+The rebuild changed exactly what #32995 changed, the same five files and
+lines; RPI_UAVFC, Pico2 and Laurel build with no warnings.
+
+Earlier, the branch was rebuilt on #32995's head `6cffb8ed11` with two new
+commits on top, `7873a96aa0` and `9a9765e128`, and the branch's own
+commits replayed after them. The two commits were then pushed to #32995
+as `9a9765e128`. #32995 had taken the three doc
+corrections, so the rebase dropped `342690e663`, `00f9f2579d` and
+`323fb63aee` as already applied; otherwise it brought only a blank line
+in `bin2uf2.py`. Master, the follow-up PRs and the ChibiOS pin are
+unchanged. No release was cut.
+
+The two commits answer the review finding on half-duplex PIO UARTs: the
+receive interrupt dropped everything as our own echo until the caller
+next called flush() or available(), so a reply that arrived first was
+lost. The window now closes in the interrupt, on a flag the PIO transmit
+program raises as it releases the line, and every receive FIFO loop
+reads at most 16 entries, so no FIFO state can hang the interrupt or a
+section with interrupts masked. A quick /pr-review found two cross-core
+races in the first version; both were fixed before the commits were
+final.
+
+Bench, RPI_UAVFC R4 with an analog SmartAudio v2 VTX on SERIAL4 (the VID
+connector): with AP_SmartAudio changed for the test to skip its flush and
+read 150 ms after each request, the 35 s after boot went from 276 bytes
+sent and none received to one request and its 11 byte reply. Unchanged
+SmartAudio read the VTX at boot and set channel, power (25 and 200 mW)
+and pit mode in every run, before and after; about one run in four
+needed one retried SET, about 6 s, on either build. SERIAL4's framing
+error count rises with each exchange, which fits the line resting low on
+the pull-down between turnarounds; not investigated.
+
+## 2026-10-27 - rp2350-20261027, the first release
+
+ArduCopter 4.8.0-dev for RPI_UAVFC and Pico2, built at `955a29be43` and
+published 2026-10-27 15:32 UTC: for each board the `.apj`, `.uf2`, `.bin`,
+`_with_bl.hex`, ELF and bootloader `.uf2` and `.bin`, plus `uploader.py` and
+`SHA256SUMS`, 16 files. It is not marked pre-release, so `releases/latest`
+serves it. A fresh `git clone --recurse-submodules` of the branch built
+both boards with `.bin` and `.apj` byte-identical to the release.
+
+The auto-mode safety check refused `gh release create` for a public
+release, so it was created as a draft and published from the GitHub page.
+
+Changes since 2026-10-25, all documentation:
+
+- Top-level README: the Raspberry Pi logo at the end of the title, loaded
+  from raspberrypi.com and linked to it as their trademark rules ask, with
+  the trademark acknowledgement; BOOTSEL with the BOOT button on every
+  board; SBUS and the garbled log names dropped from Known Limitations; PR
+  references as links, which markdownlint (MD034) wants.
+- The port's docs, local until folded into #32995: the RPI_UAVFC and
+  Laurel READMEs and DEVELOPMENT.md now give the BOOT button, SBUS as run
+  with a receiver (by David Buzz), and the garbled log names as no longer
+  seen. Which SPI change cured those was not isolated. ChibiOS `773973509`
+  (2026-09-07) fits the symptom, but the 2026-09-08 measurements found its
+  paths not taken; ArduPilot/ChibiOS#115 changed how directory sectors are
+  written.
+
+GitHub Actions turned out to be on, running upstream's workflows: the
+release tag ran test WebAssembly Plane and test Renode, and the push of
+`8ed4370cdc`, a change under `Tools/`, started 22. test Renode failed on
+the branch and the tag because `git rev-parse` in its container rejected
+the checkout as "dubious ownership", which is the workflow on a fork, not
+the code: it passes upstream. The 21 runs still going were cancelled, and
+`Tools/RP2350/disable_upstream_ci.sh` turned off all 34 upstream workflows
+as a repository setting, leaving the tree's `.github` as upstream's.
+`.github/workflows/rp2350_build.yml` replaces them: Copter and the
+bootloader for RPI_UAVFC, Pico2 and Laurel on branch pushes and pull
+requests, skipping changes to `.md` and `.jpg` files only, with one ccache
+entry per board written only by the release branch.
+
+After the release, the ChibiOS pin `7e50cd016f` (#113 plus #115) was found
+to be on no ArduPilot/ChibiOS branch, held only by the head of
+andyp1per/ChibiOS `rp2350-flight-test`. ArduPilot/ChibiOS was forked to
+fossuav/ChibiOS (default branch only) and the pin pushed there as branch
+`rp2350-releases` and tag `rp2350-20261027`. `8ed4370cdc` makes
+`build_release.sh` refuse a pin that is neither. This does nothing for the
+`check-merge-commits` failure on #32995, which needs #113 merged.
+
+## 2026-10-25 - the repository set up
+
+fossuav/ardupilot-rp2350 was created on 2026-10-25 with `main` (a
+placeholder README), `master` (upstream) and `ArduPilot-4.8-rp2350`, then
+equal to `rp2350-flight-test` at `cfc250c56a`:
+
+- ArduPilot master at `2f3644c90e`;
+- the 51 commits of #32995 at `1b8b7e68cf`;
+- the follow-up PRs #33055, #33056, #33057, #33058, #34436, #34473, #34474
+  (first version), #34476, #34477, #34478, #34497, #34530 and #34603;
+- the two local load measurement commits.
+
+Branch commits were matched to the PR heads by patch-id, and by content
+where a commit had been reworded or, for #34477, its ChibiOS bump differed.
+
+Added the top-level README, modelled on smallfastdrone's, and this
+directory's README and `build_release.sh`. On 2026-10-26 the default branch
+moved from `main` to `ArduPilot-4.8-rp2350`. Issues are enabled.
+
+Decisions:
+
+- Binaries go on GitHub releases rather than into the tree, under names
+  with no version, so `releases/latest/download/<file>` links stay valid.
+- Copter only, the only vehicle flown on RP2350, for RPI_UAVFC (the board
+  that flies) and Pico2 (Simulation on Hardware on a stock Pico 2). Laurel
+  is build-from-source.
+- `uploader.py` ships with each release: it carries the RP2350 erase and
+  CRC timeouts and needs only pyserial.
+- smallfastdrone's filter keeping CI off tag pushes was not carried,
+  because no workflow runs had been listed and Actions was taken to be
+  off. That was wrong: Actions is on and runs upstream's workflows. The
+  first push of `master` ran the suite; branch pushes run what the path
+  filters let through, about 22 workflows for a change under `Tools/`; and
+  the release tag ran test WebAssembly Plane and test Renode.
+
+Found while building: a clone made without submodules fails
+`./waf configure` on `modules/lwip` until `git submodule update --init
+--recursive` is run, so the README leads with `--recurse-submodules`.
