@@ -52,11 +52,10 @@
  */
 #define PROF_INTERVAL_US   197u
 
-/* Per-core PC hash table. 2048 slots/core keeps the BSS to 24 KB total, which
- * matters because runtime free heap is tight (~20 KB after EKF init). Colder
- * PCs beyond the table capacity drop (counted), but the hot set we rank stays
+/* Per-core PC hash table. 4096 slots/core is 48 KB of BSS in total. Colder PCs
+ * beyond the table capacity drop (counted), but the hot set we rank stays
  * resident. */
-#define PROF_HASH_BITS     11u
+#define PROF_HASH_BITS     12u
 #define PROF_HASH_SIZE     (1u << PROF_HASH_BITS)
 #define PROF_HASH_MASK     (PROF_HASH_SIZE - 1u)
 #define PROF_PROBE_MAX     8u
@@ -89,11 +88,19 @@ struct prof_core {
     uint16_t cnt[PROF_HASH_SIZE];  /* saturating sample count               */
     uint32_t total;                /* samples taken                         */
     uint32_t dropped;              /* not-code PC or probe chain full       */
+    uint32_t idle;                 /* samples in this core's idle loop      */
 };
+
+/* The idle loops, from rp2350_idle_loops.S, with their sizes in bytes. */
+extern "C" void rp2350_idle_c0(void);
+extern "C" void rp2350_idle_c1(void);
+#define PROF_IDLE_C0_BYTES 4u
+#define PROF_IDLE_C1_BYTES 6u
 
 static struct prof_core prof[2];
 static bool inited_core0;
 static bool inited_core1;
+static volatile bool prof_recording;
 
 /*
  * Record one sample and re-arm the alarm. Called (tail-branched) from the naked
@@ -112,6 +119,10 @@ void rp2350_pc_sampler_sink(uint32_t addr, uint32_t alarm)
     TIMER0->INTR = (1u << alarm);
     TIMER0->ALARM[alarm] = TIMER0->TIMERAWL + PROF_INTERVAL_US;
 
+    if (!prof_recording) {
+        return;
+    }
+
     const unsigned core = (unsigned)port_get_core_id() & 1u;
     struct prof_core *pc = &prof[core];
     pc->total++;
@@ -121,6 +132,15 @@ void rp2350_pc_sampler_sink(uint32_t addr, uint32_t alarm)
         pc->dropped++;
         return;
     }
+    /* Idle is over half the samples and would saturate a 16-bit count. */
+    if (addr - ((uint32_t)(uintptr_t)rp2350_idle_c0 & ~1u) < PROF_IDLE_C0_BYTES ||
+        addr - ((uint32_t)(uintptr_t)rp2350_idle_c1 & ~1u) < PROF_IDLE_C1_BYTES) {
+        pc->idle++;
+        return;
+    }
+    /* Key by 8-byte line, the XIP cache's, or 16 on core0: its code is too
+     * diffuse for the table at 8 (a fifth of its busy samples dropped). */
+    addr &= (core == 0u) ? ~15u : ~7u;
 
     uint32_t idx = (addr * 2654435761u) >> (32u - PROF_HASH_BITS);
     for (unsigned probe = 0; probe < PROF_PROBE_MAX; probe++) {
@@ -201,6 +221,11 @@ void rp2350_pc_sampler_init_core1(void)
     inited_core1 = true;
     sampler_arm(3);
     nvicEnableVector(RP_TIMER0_IRQ3_NUMBER, 0);
+}
+
+void rp2350_pc_sampler_set_recording(bool recording)
+{
+    prof_recording = recording;
 }
 
 /* Region tag for an address, and its offset from the region base, for the
@@ -341,18 +366,23 @@ uint32_t rp2350_pc_sampler_dump(unsigned core, unsigned maxn,
 }
 
 /*
- * Runtime free heap is tight (~20 KB after EKF init), so dump only the hottest
- * PROF_FULL_TOPN PCs rather than the whole table - 32x the STATUSTEXT top-16,
- * enough to rank functions, but a few KB. Selection buffers are static (BSS),
- * not on the FTP thread's stack.
+ * Dump only the hottest PROF_FULL_TOPN keys rather than the whole table, in
+ * about 21 KB of text. Selection buffers are static (BSS), not on the FTP
+ * thread's stack.
  */
-#define PROF_FULL_TOPN 512u
+#define PROF_FULL_TOPN 2048u
 static uint32_t full_pc[PROF_FULL_TOPN];
 static uint16_t full_cnt[PROF_FULL_TOPN];
 
 void rp2350_pc_sampler_dump_full(ExpandingString &str, unsigned core)
 {
     if (core > 1) {
+        return;
+    }
+    /* The selection below holds the FTP thread, above the main loop's priority,
+     * for over 100 ms, so it must not run in flight. */
+    if (prof_recording) {
+        str.printf("PROF c%u not dumped while armed\n", core);
         return;
     }
     const struct prof_core *pc = &prof[core];
@@ -376,8 +406,9 @@ void rp2350_pc_sampler_dump_full(ExpandingString &str, unsigned core)
         }
     }
 
-    str.printf("PROF c%u n=%lu drop=%lu top=%u\n", core,
-               (unsigned long)pc->total, (unsigned long)pc->dropped, ntop);
+    str.printf("PROF c%u n=%lu drop=%lu idle=%lu top=%u\n", core,
+               (unsigned long)pc->total, (unsigned long)pc->dropped,
+               (unsigned long)pc->idle, ntop);
 
     /* Region-tagged offset:count tokens, ~12 per line; the offline tool
      * aggregates by function. */
