@@ -307,8 +307,11 @@ libraries/AP_NavEKF3/AP_NavEKF3_Outputs.cpp|NavEKF3_core::getAccelBias  # 72 B (
 libraries/AP_NavEKF3/AP_NavEKF3_core.cpp|NavEKF3_core::UpdateFilter  # 256 B (sram)
 libraries/AP_NavEKF3/AP_NavEKF3_core.cpp|NavEKF3_core::UpdateStrapdownEquationsNED  # 596 B (sram)
 libraries/AP_NavEKF3/AP_NavEKF3_core.cpp|NavEKF3_core::calcOutputStates  # 1684 B (sram)
-# CovariancePrediction (19.3 KB) kept in SRAM: larger than RP2350 16 KB XIP cache, thrashes cache on every EKF cycle causing watchdog resets
-libraries/AP_NavEKF3/AP_NavEKF3_core.cpp|NavEKF3_core::CovariancePrediction  # 19282 B (sram)
+# CovariancePrediction in SRAM: it runs every EKF cycle. As 19.3 KB of expanded equations it was larger than
+# the 16 KB XIP cache and thrashed it, causing watchdog resets; its inertial error propagation is now
+# EKF3_predict_covariance, about 2 KB of loops, and both stay here.
+libraries/AP_NavEKF3/AP_NavEKF3_core.cpp|NavEKF3_core::CovariancePrediction
+libraries/AP_NavEKF3/AP_NavEKF3_CovariancePrediction.cpp|EKF3_predict_covariance
 # NOTE: AP_Scheduler::run and loop moved to Scratch X (rp2350_scratchx_registry.txt).
 # AP_Scheduler::update_logging stays in main SRAM as it's infrequently called.
 libraries/AP_Vehicle/AP_Vehicle.cpp|AP_Vehicle::update_dynamic_notch_at_specified_rate  # 92 B (sram)
