@@ -42,11 +42,8 @@ extern "C" {
 static bool is_storage_page(uint32_t page)
 {
 #if defined(STORAGE_FLASH_PAGE) && !defined(HAL_USE_EMPTY_STORAGE)
-#if AP_FLASH_STORAGE_DOUBLE_PAGE
-    const uint32_t storage_pages = 4;
-#else
-    const uint32_t storage_pages = 2;
-#endif
+    // AP_FlashStorage's two sectors, as Storage aggregates pages into them
+    const uint32_t storage_pages = 2 * AP_FLASH_STORAGE_PAGES_PER_SECTOR;
     const uint32_t first_storage_page = STORAGE_FLASH_PAGE;
     return page >= first_storage_page && page < first_storage_page + storage_pages;
 #else
