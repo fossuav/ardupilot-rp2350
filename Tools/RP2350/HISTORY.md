@@ -8,6 +8,29 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 
 ## Open work
 
+- The Pico 2 dropped off USB twice on 2026-12-05 (evening, below). Each
+  time the firmware got through setup, then the board left USB until it
+  was replugged, with the watchdog on. Not explained. Next, planned for
+  2026-12-07:
+  1. the SWD probe on the Pico 2;
+  2. the committed `Pico2_bl.uf2` in place of its older bootloader;
+  3. a reboot soak with the port closed through boot, on the release
+     build and on the USB fix below.
+
+  Hold the Pico2 binary out of the release until it is understood.
+- A board booted on USB before any program opens its port latches
+  internal error 0x8000 and will not arm until rebooted (2026-12-05,
+  evening). The fix is local, not pushed: `ca60a620ea` and its `amend!`
+  `c3e47d5798`, on #32995's `8d92a7ba72`, on branch
+  `rp2350-v5-squashed-and-cleaned-and-rebased` in the worktree
+  `../ardupilot-rp2350-usbfix`. Owed:
+  - a round-three Codex cold read;
+  - the soak above;
+  - an autosquash, then the push and alpha2's replay onto it.
+
+  RPI_UAVFC shares the code but has not been tried.
+- Parameter download over USB takes 81-83 s on the Pico 2, about 15
+  parameters a second. Not investigated.
 - RPI_UAVFC's servo outputs 5-10 and the buzzer's hand-over of its PWM
   slice have run only on the bench (2026-11-26 below). The release notes
   for the next alpha must say the LED output moved from 5 to 8: a board
@@ -46,8 +69,9 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   speed accuracy gave two EKF velocity failsafes in hard Acro, where
   they do nothing; in Loiter or Auto, `FS_EKF_ACTION` 2 would have
   switched to Alt Hold.
-- RXDELAY 3 has flown on RPI_UAVFC (2026-12-05, flights, below); Laurel
-  and Pico2 have not run it.
+- RXDELAY 3 has flown on RPI_UAVFC (2026-12-05, flights, below). On a
+  Pico 2 it has run on the bench only (2026-12-05, evening): thirteen
+  boots and a byte-for-byte read-back of the app. Laurel has not run it.
 - The quad-page spare flash fix is local: carry it into whichever of
   #32995 and #35513 merges second.
 - When #35550 merges, move the local SRAM registry entry for
@@ -130,7 +154,69 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 - Log 7 of 2026-10-31 had a radio failsafe on the ground, 37 s after
   disarming. Not investigated.
 
-## 2026-12-05, latest - alpha2 on the squashed #32995 at 8d92a7ba72
+## 2026-12-05, evening, latest - the Pico 2 on alpha2, and a USB boot stall
+
+The Pico2 build of alpha2 `ee17c32c` ran on the bench Pico 2, which had
+never run RXDELAY 3. Its firmware is identical to the `8d7e3988` flown
+that day. Results:
+
+- it uploaded and verified, and came back on USB in thirteen of thirteen
+  boots;
+- 24% load, and 257 KB free, 15 KB more than the November firmware it
+  replaced;
+- it read its whole app back byte for byte through `@SYS/flash.bin`.
+
+The Pico 2's bootloader is an older build than the committed
+`Pico2_bl.bin`, and the app cannot replace it.
+
+Every boot made before any program held the USB port open latched
+internal error 0x8000 (`main_loop_stk`) and refused to arm:
+
+- after both uploads;
+- reboots with the port first opened 15 or 60 s later;
+- never with the port opened within a second, nor for a port closed 65 s
+  while running.
+
+The November firmware had it too. A debug build counted the cause. With
+`HAL_USB_CDC_DIRECT_IO`, each USB write that queued bytes waited out
+`usb_tx_poll_drain()`'s 10 ms for a transfer Windows does not collect
+until a program opens the port: 112 waits and 1.3 s in the first 6 s,
+one main loop pass taking 0.91 s.
+
+The fix (local, see Open work) stops waiting once a drain has spent its
+whole 10 ms without the output queue's read pointer moving, until it
+moves. With it:
+
+- the main thread's drains took 3 ms;
+- no boot in 12 latched the error;
+- parameter download (81-83 s) and a 1.3 MB MAVFTP read (38-77 s
+  before, 38-67 s after) did not change.
+
+Two Codex rounds of a quick `/pr-review` shaped it: the first two
+versions latched on whether the endpoint looked idle, which a working
+host streaming back-to-back transfers could fake.
+
+Twice the Pico 2 then dropped off USB entirely after a boot, needing a
+replug:
+
+- once on a debug build that scanned the main thread's stack, which was
+  blamed at first;
+- once on the fix's third version, after a reboot with the port closed.
+
+That boot counted itself (`STAT_BOOTCNT` 57) and no further boot until
+the replug. The watchdog is on (`BRD_OPTIONS` 1), and Pico2 builds no
+crash dump. Two in 31 boots across nine builds; the release build went 0
+in 13, which does not clear it. The board is left on the fix's third
+version, boot 58.
+
+The README's known limitations now give ESC passthrough (AM32 on
+RPI_UAVFC only), DShot150 and DShot300 (bench only), and the 200 MHz
+clock as flown on RPI_UAVFC.
+
+Measurements, the debug patches and the bench scripts are in
+`../ardupilot-pr-analysis/32995/bench-2026-12-05-pico2.md`.
+
+## 2026-12-05, squash - alpha2 on the squashed #32995 at 8d92a7ba72
 
 #32995 was squashed from 119 commits to 100 with a byte-identical tree.
 Review fixes, notes and three ChibiOS pin bumps went into the commits they
