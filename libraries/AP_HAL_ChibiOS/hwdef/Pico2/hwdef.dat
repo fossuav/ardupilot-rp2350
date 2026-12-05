@@ -99,6 +99,10 @@ define HAL_STORAGE_SIZE 8192
 STORAGE_FLASH_PAGE 8
 define AP_FLASH_STORAGE_QUAD_PAGE 1
 
+# Lua scripts run from an image of their compiled code, kept in the flash
+# after the firmware, which needs far less of the scripting heap (#35513)
+define AP_SCRIPTING_LUA_IMAGE_ENABLED 1
+
 # Crash dumps are off, and MCU monitoring reads the temperature sensor.
 # These stay here rather than in PICO2.py, as the hwdef generator reads
 # them itself.
