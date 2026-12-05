@@ -146,7 +146,7 @@ The bootloaders are prebuilt in `Tools/bootloaders/`, and the firmware build emb
 
 ## What Is Included
 
-The branch is ArduPilot master as of 2026-11-18 with the RP2350 port and the fixes below on top. All of them are open pull requests to ArduPilot except the entries marked local, each of which says where it is headed. Releases are built by `Tools/RP2350/build_release.sh`; [Tools/RP2350/README.md](Tools/RP2350/README.md) describes how the branch and its releases are kept.
+The branch is ArduPilot master as of 2026-11-27 with the RP2350 port and the fixes below on top. All of them are open pull requests to ArduPilot except the entries marked local, each of which says where it is headed. Releases are built by `Tools/RP2350/build_release.sh`; [Tools/RP2350/README.md](Tools/RP2350/README.md) describes how the branch and its releases are kept.
 
 ### The port
 
@@ -159,6 +159,7 @@ The branch is ArduPilot master as of 2026-11-18 with the RP2350 port and the fix
 - Recover microSD Parameter Storage after an I/O Error ([#34478](https://github.com/ArduPilot/ardupilot/pull/34478))
 - Mark start_new_log() IO Steps for the IO Timer Watchdog ([#34473](https://github.com/ArduPilot/ardupilot/pull/34473))
 - Clear Stale Bytes in @SYS Directory Names ([#33056](https://github.com/ArduPilot/ardupilot/pull/33056))
+- Report a Failed Read as an Error, Not the End of the File ([#35553](https://github.com/ArduPilot/ardupilot/pull/35553))
 
 ### RC input
 
@@ -175,6 +176,16 @@ The branch is ArduPilot master as of 2026-11-18 with the RP2350 port and the fix
 - Don't Hold the Fast Rate Thread for OneShot Pulses ([#35410](https://github.com/ArduPilot/ardupilot/pull/35410)) - with OneShot motors the rate thread otherwise runs at the rate their pulses allow
 - QuadPlane's rate thread on by default on RPI_UAVFC and Laurel (`Q_FSTRATE_ENABLE` 2, `Q_FSTRATE_DIV` 2), with a 200 Hz QuadPlane main loop - local, headed for a pull request once #35395 merges
 - No Console Print from the IMU Thread for Each Dropped Rate Thread Sample - local, headed for its own pull request; on RP2350 the print could stall DShot output
+
+### EKF
+
+- EKF3 Covariance Prediction Computed for the Structure of F ([#35550](https://github.com/ArduPilot/ardupilot/pull/35550)) - the covariance prediction takes 3.6 KB of SRAM where it took 19.1 KB, so 15.4 KB more free heap on RPI_UAVFC, for 14 us more per prediction. The function stays in SRAM through an RP2350 registry entry that is local, headed for #32995 once #35550 merges
+
+### Scripting
+
+- Run Lua Scripts from Their Compiled Code in Flash ([#35513](https://github.com/ArduPilot/ardupilot/pull/35513), a draft) - scripting start compiles the scripts into an image in the flash after the firmware and runs them from it, so a 79 KB program that does not load in 140 KB of heap loads in 12 KB. Off by default upstream; on for RPI_UAVFC, Pico2 and Laurel through a local hwdef commit, headed for #32995 if #35513 merges
+- Keep the Parameter Count When a Script Adds a Parameter ([#35552](https://github.com/ArduPilot/ardupilot/pull/35552)) - a script adding 52 parameters took 19.9 s to load on RPI_UAVFC, 0.9 s with this
+- Clear the Bank Select for a Bank One Erase on STM32L4+ ([#35554](https://github.com/ArduPilot/ardupilot/pull/35554)) - split out of #35513 with #35552 and #35553; nothing changes on RP2350
 
 ### Ground station and OSD
 

@@ -33,6 +33,15 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   `libraries/AP_Vehicle/rate_thread.cpp`, as this branch does; #34436
   likewise for its notch update rate.
 - Open the dropped-sample print fix as its own upstream PR.
+- #35550, #35552, #35553 and #35513 with flash images on have run only
+  on the bench (2026-12-05 below). Fly Copter with a script loaded
+  (`SCR_ENABLE` 1; `SCR_DEBUG_OPTS` 2 shows the image build and "running
+  from" messages) and compare the first log's `PM` load and EKF lane
+  health with the last alpha2 flights, and `MEMINFO` free heap with
+  2026-12-04's.
+- When #35550 merges, move the local SRAM registry entry for
+  `EKF3_predict_covariance` into #32995; if #35513 merges, likewise the
+  local hwdef commit that turns flash images on.
 - The ChibiOS pin `f92aa3d2bd` is held on fossuav/ChibiOS by its
   `rp2350-alpha2` branch, so clones and CI fetch it, but
   `build_release.sh` wants it at `rp2350-releases`' head or a tag. It does
@@ -108,6 +117,50 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   reporting 0.4-1.4 degrees of spread. Not raised upstream.
 - Log 7 of 2026-10-31 had a radio failsafe on the ground, 37 s after
   disarming. Not investigated.
+
+## 2026-12-05 - alpha2 on #32995 at beb7d760b8, with #35550, #35552-#35554 and #35513
+
+The alpha2 branch moves from #32995 at `90fb974382` to `beb7d760b8`: the
+same 100 commits rebased onto master of 2026-11-27 (`caa5f0d272`), with
+one line of context changed in `AP_Bootloader: add RP2350 support`. It
+takes five more pull requests after #35410:
+
+- #35550 computes EKF3's covariance prediction from the structure of the
+  state transition matrix, in loops, instead of SymPy's expanded
+  equations. On RP2350 the function and its helper take 3.6 KB of SRAM
+  where it took 19.1 KB, so the heap gains 15.4 KB, and a prediction
+  costs 14 us more (23,378 against 20,560 cycles, about 0.14% of core0
+  at 100 Hz). A local commit keeps `EKF3_predict_covariance` in SRAM
+  through the RAMFUNC2 registry.
+- #35513, a draft, runs Lua scripts from an image of their compiled code
+  in the flash after the firmware, so their code no longer takes the
+  scripting heap. A local hwdef commit turns it on for RPI_UAVFC, Pico2
+  and Laurel. Their parameter storage is in the reserved flash below the
+  firmware, apart from the image's pages.
+- #35552, #35553 and #35554 were split out of #35513: AP_Param keeps its
+  parameter count as a script adds parameters (a script adding 52 took
+  19.9 s to load on RPI_UAVFC, 0.9 s with it), AP_Filesystem reports a
+  failed read as an error rather than the end of the file, and an
+  STM32L4+ erase fix that changes nothing here. The branch takes them as
+  their own PRs and leaves out #35513's copies, which are the same
+  patches.
+
+Bench only (`../ardupilot-pr-analysis/35550/` and
+`../ardupilot-pr-analysis/35513/`). #35550 was timed on the RPI_UAVFC
+quad on alpha2 with the PR's review fixes. #35513's back-to-back bench
+ran at its head `564cb23d39`; the head carried here, `43c606c58d`, has
+since changed how the image's check value is computed.
+
+The 77 commits above the PR replayed onto the new head unchanged (all
+identical by `git range-diff`); the 23 new ones go after #35410's, and
+the two local ones after the other local commits. One conflict, in
+`AP_Scripting_config.h`, came from master's Lua coverage hook
+(`dd67fde972`), which is newer than #32995's base; it was resolved to
+#35513's image block alone. Copter builds for RPI_UAVFC, Pico2 and
+Laurel, Plane for RPI_UAVFC, and the three bootloaders. These boards
+reserve no `SPARE_FLASH_KB`, so #35513's bootloader change does not apply
+to them and the committed bootloaders stay. The old head is local branch
+`pre-rebase/ArduPilot-4.8-rp2350-alpha2-20261205`.
 
 ## 2026-11-27, later - alpha2 on #32995 at 90fb974382: the buzzer pads
 
