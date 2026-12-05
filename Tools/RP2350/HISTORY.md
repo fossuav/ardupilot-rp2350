@@ -131,7 +131,10 @@ ChibiOS side (ArduPilot/ChibiOS#113's head `ed1d9582b3`) writes an
 RXDELAY above CLKDIV only once PLL_SYS clocks the core. On the RPI_UAVFC
 bench, two reads of the whole app through the uncached XIP alias matched
 the `.bin`, and a cold reset and three reboots each came up with RXDELAY
-3; Laurel and Pico2 have not run it.
+3; Laurel and Pico2 have not run it. This branch (`24d9ea79`) booted on
+the Copter test quad as the previous refresh did: rate thread 1611 Hz,
+EKF3 active, 163,576 B free, and `LED_roll.lua` run from its flash image
+with `SCR_ENABLE` 1.
 
 The ChibiOS pin moves from `f92aa3d2bd` to `91406f4906`: #113's RXDELAY
 commit cherry-picked onto the old pin, so the pin is #113's head with
