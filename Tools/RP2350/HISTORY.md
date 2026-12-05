@@ -149,7 +149,11 @@ Bench only (`../ardupilot-pr-analysis/35550/` and
 `../ardupilot-pr-analysis/35513/`). #35550 was timed on the RPI_UAVFC
 quad on alpha2 with the PR's review fixes. #35513's back-to-back bench
 ran at its head `564cb23d39`; the head carried here, `43c606c58d`, has
-since changed how the image's check value is computed.
+since changed how the image's check value is computed. The branch itself
+booted on the Copter test quad (`136d8dc2`): rate thread 1611 Hz, EKF3
+active, 163,576 B free. With `SCR_ENABLE` 1 it built a 5 KB image of
+`LED_roll.lua` at scripting start and ran the script from it, leaving
+117,232 B free beside the 50 KB scripting heap.
 
 The 77 commits above the PR replayed onto the new head unchanged (all
 identical by `git range-diff`); the 23 new ones go after #35410's, and
