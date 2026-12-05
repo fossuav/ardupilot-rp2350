@@ -39,10 +39,14 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   from" messages) and compare the first log's `PM` load and EKF lane
   health with the last alpha2 flights, and `MEMINFO` free heap with
   2026-12-04's.
+- RXDELAY 3 has run only on the RPI_UAVFC bench (2026-12-05, later,
+  below); Laurel and Pico2 have not run it.
+- The quad-page spare flash fix is local: carry it into whichever of
+  #32995 and #35513 merges second.
 - When #35550 merges, move the local SRAM registry entry for
   `EKF3_predict_covariance` into #32995; if #35513 merges, likewise the
   local hwdef commit that turns flash images on.
-- The ChibiOS pin `f92aa3d2bd` is held on fossuav/ChibiOS by its
+- The ChibiOS pin `91406f4906` is held on fossuav/ChibiOS by its
   `rp2350-alpha2` branch, so clones and CI fetch it, but
   `build_release.sh` wants it at `rp2350-releases`' head or a tag. It does
   not descend from `7e50cd016f`, so when alpha2 is released, tag
@@ -117,6 +121,31 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   reporting 0.4-1.4 degrees of spread. Not raised upstream.
 - Log 7 of 2026-10-31 had a radio failsafe on the ground, 37 s after
   disarming. Not investigated.
+
+## 2026-12-05, later - alpha2 on #32995 at dddd252319: RXDELAY 3
+
+The alpha2 branch moves from #32995 at `beb7d760b8` to `dddd252319`,
+three commits on. The RP2350 reads its 100 MHz flash with RXDELAY 3
+rather than 2, for margin, after James Adams' hardware testing; the
+ChibiOS side (ArduPilot/ChibiOS#113's head `ed1d9582b3`) writes an
+RXDELAY above CLKDIV only once PLL_SYS clocks the core. On the RPI_UAVFC
+bench, two reads of the whole app through the uncached XIP alias matched
+the `.bin`, and a cold reset and three reboots each came up with RXDELAY
+3; Laurel and Pico2 have not run it.
+
+The ChibiOS pin moves from `f92aa3d2bd` to `91406f4906`: #113's RXDELAY
+commit cherry-picked onto the old pin, so the pin is #113's head with
+#115 in it and descends from the old one. fossuav/ChibiOS's
+`rp2350-alpha2` branch was fast-forwarded to it, so every alpha2 pushed
+before still clones.
+
+A local commit makes #35513's spare flash leave out all eight pages of a
+quad-page parameter store, which it counted as two. Nothing changes on
+these boards, whose storage is below the firmware.
+
+The other 102 commits above the PR replayed unchanged (`git range-diff`:
+all identical); only the ChibiOS pin commit was redone. The old head is
+local branch `pre-rebase/ArduPilot-4.8-rp2350-alpha2-20261205b`.
 
 ## 2026-12-05 - alpha2 on #32995 at beb7d760b8, with #35550, #35552-#35554 and #35513
 

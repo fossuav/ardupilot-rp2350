@@ -186,6 +186,7 @@ The branch is ArduPilot master as of 2026-11-27 with the RP2350 port and the fix
 - Run Lua Scripts from Their Compiled Code in Flash ([#35513](https://github.com/ArduPilot/ardupilot/pull/35513), a draft) - scripting start compiles the scripts into an image in the flash after the firmware and runs them from it, so a 79 KB program that does not load in 140 KB of heap loads in 12 KB. Off by default upstream; on for RPI_UAVFC, Pico2 and Laurel through a local hwdef commit, headed for #32995 if #35513 merges
 - Keep the Parameter Count When a Script Adds a Parameter ([#35552](https://github.com/ArduPilot/ardupilot/pull/35552)) - a script adding 52 parameters took 19.9 s to load on RPI_UAVFC, 0.9 s with this
 - Clear the Bank Select for a Bank One Erase on STM32L4+ ([#35554](https://github.com/ArduPilot/ardupilot/pull/35554)) - split out of #35513 with #35552 and #35553; nothing changes on RP2350
+- Leave All of a Quad-page Parameter Store out of the Spare Flash - local: #35513 counts 2 or 4 storage pages, as master's storage has, while #32995's quad-page storage has 8. Headed for whichever of #32995 and #35513 merges second; nothing changes on these boards, whose storage is below the firmware
 
 ### Ground station and OSD
 
