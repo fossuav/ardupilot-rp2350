@@ -14,33 +14,40 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   that stored `SERVO5_FUNCTION` 120 keeps it, and GP1 then carries the
   LED signal until it is set to 0. The flight wing's powered bench found
   its ESC lead on the LED connector (2026-11-27, later).
-- OneShot on RP2350, output 8 at function 0 leaving the buzzer on, and
-  #35410 have run only on the bench (2026-11-27 below). The flight wing
-  carries a OneShot build with `ONESHOT_MASK` on its elevons, so its next
-  flight is their first.
-- Fly Copter on this branch before an alpha2 release: its rate thread now
-  runs from AP_Vehicle (#35395, 2026-11-26 below), which has run only in
-  SITL. Check `RTDT` and the "Rate CPU" message in the first log, and
-  #35358's notch on the same flight: its attenuation, from the batch
-  sampler's spectra before and after the filters, has not been looked at
-  in the air.
+- OneShot and output 8 at function 0 flew on the wing on 2026-12-05
+  (below); whether its buzzer sounds was not checked. #35410's rate-thread
+  part has run only on the bench: it needs OneShot motors on Copter or
+  QuadPlane.
+- Upstream, not the port: Plane's fixed-wing input shaping (`7e7960e032`)
+  is reset to error/tau whenever the Euler roll reads 90 deg or more. On
+  2026-12-05 that sent the wing's shaped pitch target to -67 deg after a
+  near-vertical TAKEOFF launch, and the wing dived in. ArduPilot/ardupilot
+  #35564 resets it to the demand at rest, and #35565 rate-limits "Bad
+  launch AUTO"; neither has flown.
 - QuadPlane's rate thread stalls 3-4 ms within 0.15 s after disarm, before
-  and after #35395's review (bench note 2026-11-26). Disarmed, so harmless
-  as it stands; not investigated, and not looked for on Copter.
+  and after #35395's review (bench note 2026-11-26). Copter's stalls the
+  same way at disarm: 4.7-5.1 ms on 2026-11-07, 2.5-4.3 ms on 2026-12-05.
+  Disarmed, so harmless as it stands; not investigated.
 - #32995 and #35395 both change the rate thread: #32995 its stack size
   and overrun test in Copter's copy, #35395 where it lives. Whichever
   merges second has to carry #32995's two changes into
   `libraries/AP_Vehicle/rate_thread.cpp`, as this branch does; #34436
   likewise for its notch update rate.
 - Open the dropped-sample print fix as its own upstream PR.
-- #35550, #35552, #35553 and #35513 with flash images on have run only
-  on the bench (2026-12-05 below). Fly Copter with a script loaded
-  (`SCR_ENABLE` 1; `SCR_DEBUG_OPTS` 2 shows the image build and "running
-  from" messages) and compare the first log's `PM` load and EKF lane
-  health with the last alpha2 flights, and `MEMINFO` free heap with
-  2026-12-04's.
-- RXDELAY 3 has run only on the RPI_UAVFC bench (2026-12-05, later,
-  below); Laurel and Pico2 have not run it.
+- #35552, #35553 and #35513's flash images have run only on the bench.
+  The quad flew with `SCR_ENABLE` 1 on 2026-12-05 (below) but with no
+  script on its card. The wing flew `crsf-calibrate.lua` the same day,
+  with `SCR_DEBUG_OPTS` 0, so whether it ran from an image is not known.
+  Fly a script with `SCR_DEBUG_OPTS` 10 (the image messages and `SCR`
+  records) and compare the log's `PM` load and free heap with the quad's
+  log 19.
+- The quad's GPS reception varies from flight to flight, 6-12 satellites
+  median in flight on the same hardware. On 2026-12-05 the receiver's
+  speed accuracy gave two EKF velocity failsafes in hard Acro, where
+  they do nothing; in Loiter or Auto, `FS_EKF_ACTION` 2 would have
+  switched to Alt Hold.
+- RXDELAY 3 has flown on RPI_UAVFC (2026-12-05, flights, below); Laurel
+  and Pico2 have not run it.
 - The quad-page spare flash fix is local: carry it into whichever of
   #32995 and #35513 merges second.
 - When #35550 merges, move the local SRAM registry entry for
@@ -52,9 +59,10 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   not descend from `7e50cd016f`, so when alpha2 is released, tag
   `7e50cd016f` there as `rp2350-alpha1` before moving `rp2350-releases` to
   the new pin.
-- The 200 MHz build has flown three times, on 2026-11-07 (below). Watch
-  `DSF.Dp` in the next logs: log 8 dropped 0.3 s of logging on the ground
-  after disarm, which no log on `1f8685e9` did; log 9 did not.
+- Log 8 of 2026-11-07 dropped 0.3 s of logging on the ground after
+  disarm, which no log on `1f8685e9` did. It has not recurred in log 9 or
+  in logs 18 and 19 of 2026-12-05; drop this item if the next logs stay
+  clean.
 - The GPS failsafe and #32995's commit 48 remain unflown; the quad has no
   half-duplex port, so commit 48 needs another device or airframe.
 - The quad's settings for Auto: `WP_ACC_Z` 10 with `WP_SPD_DN` 10 make
@@ -112,8 +120,8 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   the heading -8.5 degrees cold and +20 warm, and failed the mag-field
   arming check. Throttle-based compensation (`COMPASS_MOTCT` 1) fitted the
   in-flight interference as well and is zero on the ground; not flown.
-- The OSD thread has 104 of 1504 bytes of stack free in every log
-  (`STAK`), with MSP DisplayPort in use. Not investigated.
+- The OSD thread has 96 of 1504 bytes of stack free on 2026-12-05, 104
+  before (`STAK`), with MSP DisplayPort in use. Not investigated.
 - Upstream, not the port: Copter's pre-failsafe yaw reset is served from
   the GSF and fails the compass for the rest of the flight. On 2026-10-30
   it fired mid-flip as the GSF lost track and left the yaw 110 degrees
@@ -121,6 +129,96 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   reporting 0.4-1.4 degrees of spread. Not raised upstream.
 - Log 7 of 2026-10-31 had a radio failsafe on the ground, 37 s after
   disarming. Not investigated.
+
+## 2026-12-05, latest - alpha2 on the squashed #32995 at 8d92a7ba72
+
+#32995 was squashed from 119 commits to 100 with a byte-identical tree.
+Review fixes, notes and three ChibiOS pin bumps went into the commits they
+amend, and it was force-pushed as `8d92a7ba72`. The fold map and the
+every-commit builds are in `../ardupilot-pr-analysis/32995/README.md`.
+STM32 output is byte-identical to master at #1, #13 and #76.
+
+alpha2's 106 commits above the PR replayed onto it unchanged (all
+identical by `git range-diff`), and the tree is the same. The head is
+`2bfc1814b3`; the old head is local branch
+`pre-rebase/ArduPilot-4.8-rp2350-alpha2-20261205c`. The firmware is the
+one flown today.
+
+## 2026-12-05, flights - alpha2 `8d7e3988` on the Copter quad
+
+Two flights in Acro and Loiter on Andy's quad, the first of this branch.
+They are the first flights of:
+
+- #35395's rate thread on Copter;
+- #35358's notch;
+- #35550;
+- RXDELAY 3.
+
+The port was as clean as on 2026-11-07:
+
+- the rate loop held 1600 Hz, worst 0.88 ms in flight, and reported
+  "Rate CPU normal" at arming;
+- no long loops;
+- load 30-40% in flight;
+- nothing dropped on the log or any UART.
+
+Free heap is 15.7 KB above 2026-11-07's, in line with #35550's 15.4 KB
+on the bench. The notch takes the motor bands down 29-32 dB at the
+fundamental and 22-45 dB above it, leaving under 0.17 deg/s above 80 Hz.
+
+Every "GPS Glitch or Compass error" was the receiver's speed accuracy, as
+before. In flight it had 9 satellites and 1.0 m/s against 12 and 0.36
+m/s on 2026-11-07, on unchanged hardware. Two EKF failsafes, at 148.6 s
+and 170.3 s of log 19, came from the velocity test in hard Acro turns,
+with the compass test ratio at 0.15 or below. Acro took no action.
+
+Single-precision Replay built with and without #35550 reproduces both
+failsafes at the same times as the flight. The two builds differ by 3 mm
+at most and by 0.01 in any test ratio.
+
+Log 19 had `SCR_ENABLE` 1, costing 45.7 KB of heap and no measurable
+load, but no script ran. The quad that ran a script from a flash image
+on the bench is another board. In log 18, the mode switch passed through
+Auto for 0.3 s (`FLTMODE2` 3) and started the mission's takeoff.
+
+Measurements in `../ardupilot-pr-analysis/32995/bench-2026-12-05.md`.
+
+## 2026-12-05, flights - Plane on alpha2 `8d7e3988` on the flight wing
+
+Five logs from the flight wing, before the quad's flights: the first
+Plane flights on the port (`STAT_FLTCNT` 0 at the first). It runs
+`SCHED_LOOP_RATE` 200 (50 in November) and a Lua CRSF menu script. These
+were the first flights of:
+
+- OneShot on RP2350, on its elevons;
+- output 8 at function 0;
+- Plane's SRAM placement.
+
+The port was clean throughout: 200 Hz with no long loops, load 22-26%,
+nothing dropped. The motor's bidirectional DShot600 telemetry came back
+at 74-94 Hz with errors averaging under 0.1%. Both elevons followed their
+OneShot commands.
+
+The last launch crashed, and the port did not cause it. The pitch
+controller drove the wing into the ground:
+
+- **The setup:** the wing was held about 86 deg nose-up in TAKEOFF, with
+  the takeoff attitude check off (`FLIGHT_OPTIONS` 4).
+- **The reset:** near vertical, DCM's Euler roll passed 90 deg. Plane's
+  fixed-wing pitch controller took that for inverted flight and reset its
+  input shaping (upstream `7e7960e032`) to error/tau, -170 deg/s.
+- **The overshoot:** when shaping resumed, the shaped pitch target
+  overshot to -67 deg against a demand of 20 deg.
+- **The impact:** the elevator stayed full nose-down until the wing was
+  through level, too low to pull out, and it hit the ground at 20 m/s,
+  3.5 s after launch.
+
+The attitude estimates agree with each other, and nothing rebooted. Two
+launches before it were refused at 80 deg by that check, and one of them
+was thrown with the motor at idle and fell. Upstream master has the same
+code.
+
+Measurements in `../ardupilot-pr-analysis/32995/bench-2026-12-05-wing.md`.
 
 ## 2026-12-05, later - alpha2 on #32995 at dddd252319: RXDELAY 3
 
