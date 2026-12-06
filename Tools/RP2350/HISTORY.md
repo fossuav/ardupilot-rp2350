@@ -8,24 +8,25 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 
 ## Open work
 
-- The Pico 2 dropped off USB twice on 2026-12-05 (evening, below). Each
-  time the firmware got through setup, then the board left USB until it
-  was replugged, with the watchdog on. Not explained. Next, planned for
-  2026-12-07:
-  1. the SWD probe on the Pico 2;
-  2. the committed `Pico2_bl.uf2` in place of its older bootloader;
-  3. a reboot soak with the port closed through boot, on the release
-     build and on the USB fix below.
+- The Pico 2 dropped off USB twice on 2026-12-05 (evening, below): the
+  firmware got through setup, then the board left USB until replugged.
+  On 2026-12-06 it was replugged and a probe wired, and 120 closed-port
+  reboots brought no vanishing. That points at the USB connection or its
+  power, but nothing was captured. If it vanishes again:
+  `vanish_capture.py` with the probe
+  (`../ardupilot-pr-analysis/32995/tools/pico2_bench/`).
 
-  Hold the Pico2 binary out of the release until it is understood.
+  An optional test of the wiring: unwire the probe and soak again. The
+  Pico2 binary stays out of the release until that is decided.
 - A board booted on USB before any program opens its port latches
   internal error 0x8000 and will not arm until rebooted (2026-12-05,
   evening). The fix is local, not pushed: `ca60a620ea` and its `amend!`
   `c3e47d5798`, on #32995's `8d92a7ba72`, on branch
   `rp2350-v5-squashed-and-cleaned-and-rebased` in the worktree
-  `../ardupilot-rp2350-usbfix`. Owed:
-  - a round-three Codex cold read;
-  - the soak above;
+  `../ardupilot-rp2350-usbfix`. It is clean in 120 closed-port boots on
+  the Pico 2 (2026-12-06). Owed:
+  - the state check round three found: test `sdu->state` before touching
+    `sdu->config` in the drain, a hazard already in #32995's loop;
   - an autosquash, then the push and alpha2's replay onto it.
 
   RPI_UAVFC shares the code but has not been tried.
@@ -154,7 +155,35 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 - Log 7 of 2026-10-31 had a radio failsafe on the ground, 37 s after
   disarming. Not investigated.
 
-## 2026-12-05, evening, latest - the Pico 2 on alpha2, and a USB boot stall
+## 2026-12-06 - the Pico 2 with a probe: two clean soaks
+
+A picoprobe was wired to the Pico 2's SWD pads. OpenOCD attached without
+halting it and was released before any reboot. The old bootloader's 32
+KB were read over SWD, identical to the MAVFTP read of 2026-12-05, and
+backed up.
+
+Then two 60-cycle soaks (`soak.py`). Each cycle reboots and keeps the
+USB port closed for 15 s through the boot:
+
+- **On the old bootloader:** boots 60-119.
+- **On the committed `Pico2_bl.bin`,** written over SWD, read back
+  identical, and handing over to the app: boots 120-179.
+
+All 120 boots came back with no 0x8000, so the USB fix holds. The
+vanishing of 2026-12-05 did not recur. OpenOCD reports the Pico 2's
+flash as a Winbond W25Q32JV.
+
+Round three of the fix's review closes round two's findings, bar a stale
+mark across an unseen reconnect, which clears itself. It found one new
+hazard: the drain reads `sdu->config` after a sleep without checking the
+driver is still running, so an `_end()` on the port meanwhile would
+fault. The loop already does this in #32995; the fix is to check the
+state first.
+
+Details in `../ardupilot-pr-analysis/32995/bench-2026-12-05-pico2.md`,
+section 6.
+
+## 2026-12-05, evening - the Pico 2 on alpha2, and a USB boot stall
 
 The Pico2 build of alpha2 `ee17c32c` ran on the bench Pico 2, which had
 never run RXDELAY 3. Its firmware is identical to the `8d7e3988` flown
