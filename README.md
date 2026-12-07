@@ -33,26 +33,26 @@ This is development firmware. Copter and Plane have flown. RPI_UAVFC has flown o
 
 | Board | MCU | What it is | Prebuilt firmware |
 |-------|-----|------------|-------------------|
-| [RPI_UAVFC](libraries/AP_HAL_ChibiOS/hwdef/RPI_UAVFC/README.md) | RP2350B | The Raspberry Pi UAV Flight Controller, and the board that flies | Copter |
+| [RPI_UAVFC](libraries/AP_HAL_ChibiOS/hwdef/RPI_UAVFC/README.md) | RP2350B | The Raspberry Pi UAV Flight Controller, and the board that flies | Copter, Plane |
 | [Pico2](libraries/AP_HAL_ChibiOS/hwdef/Pico2/README.md) | RP2350A | A stock Raspberry Pi Pico 2 or Pico 2 W running Simulation on Hardware: the flight code runs on the real chip against a physics model, so nothing need be attached but USB | Copter |
 | [Laurel](libraries/AP_HAL_ChibiOS/hwdef/Laurel/README.md) | RP2350B | The first RP2350B development board; nothing has flown on it with the current code | Build from source |
 
 Each board's README covers its pinout, serial ports and settings. All three run both RP2350 cores at 200 MHz, with the flash at 100 MHz: the main loop runs on core 0, and the fast rate thread on core 1 (on by default on RPI_UAVFC and Laurel, off on Pico2).
 
-Plane, Rover and the other vehicles build for these boards but have not been run on them.
+Plane has flown on RPI_UAVFC only. Rover and the other vehicles build for these boards but have not been run on them.
 
 ## Downloading Firmware
 
-Prebuilt firmware is on the [Releases](https://github.com/fossuav/ardupilot-rp2350/releases/latest) page. Each file name starts with the board it is for:
+Prebuilt firmware is on the [Releases](https://github.com/fossuav/ardupilot-rp2350/releases/latest) page. Each file name starts with the board it is for, and a firmware file's name then gives the vehicle: `arducopter`, or `arduplane` for Plane on RPI_UAVFC:
 
 | File | Use it to |
 |------|-----------|
 | `<board>_bl.uf2` | Install the ArduPilot bootloader through BOOTSEL, the first time or to recover a board |
-| `<board>_arducopter.apj` | Install or update ArduPilot through the ArduPilot bootloader, with `uploader.py` or a ground station |
-| `<board>_arducopter.uf2` | Install or update ArduPilot through BOOTSEL, once the ArduPilot bootloader is installed |
-| `<board>_bl.bin`, `<board>_arducopter.bin` | Write the bootloader and firmware over SWD |
-| `<board>_arducopter_with_bl.hex` | Write both over SWD in one go; this also erases the stored parameters |
-| `<board>_arducopter.elf` | Read a crash dump or debug over SWD |
+| `<board>_<vehicle>.apj` | Install or update ArduPilot through the ArduPilot bootloader, with `uploader.py` or a ground station |
+| `<board>_<vehicle>.uf2` | Install or update ArduPilot through BOOTSEL, once the ArduPilot bootloader is installed |
+| `<board>_bl.bin`, `<board>_<vehicle>.bin` | Write the bootloader and firmware over SWD |
+| `<board>_<vehicle>_with_bl.hex` | Write both over SWD in one go; this also erases the stored parameters |
+| `<board>_<vehicle>.elf` | Read a crash dump or debug over SWD |
 | `uploader.py` | Load an `.apj` over USB from the command line |
 | `SHA256SUMS` | Check the downloads |
 
@@ -92,13 +92,17 @@ On Linux it finds the board by itself; on Windows or macOS add `--port COM5` or 
 
 A ground station can load the same `.apj`: in Mission Planner use Install Firmware, Load custom firmware; in QGroundControl use Vehicle Setup, Firmware, Advanced settings, Custom firmware file. If the ground station gives up with a timeout while erasing or verifying, use `uploader.py`.
 
-Or enter BOOTSEL again and copy `<board>_arducopter.uf2` to the drive.
+Mission Planner needs the ArduPilot bootloader of alpha2 or later: with an older one it reports "lost connection with the board" before it erases anything. Load firmware from Mission Planner while it is connected to the board. If you press Disconnect first, it sometimes asks you to unplug the board and plug it back in.
+
+Or enter BOOTSEL again and copy `<board>_<vehicle>.uf2` to the drive.
 
 The board then starts ArduPilot and appears as a USB serial port (`usb-ArduPilot_<board>_<serial>-if00` on Linux) carrying MAVLink. Connect your ground station to it and configure the vehicle as for any other ArduPilot board, starting from the board's README. On a cold power-up the bootloader waits briefly for an upload before starting ArduPilot: 3 seconds on RPI_UAVFC and Laurel, 15 seconds on Pico2.
 
 ### Updating
 
 Load the new `.apj` with `uploader.py` or a ground station, as in step 3. ArduPilot restarts into its bootloader by itself, and your parameters are kept. Save a copy of your parameters from the ground station before an update all the same.
+
+From alpha2 on, the firmware carries its board's bootloader and can install it: in Mission Planner use Install Firmware, Bootloader Update. A board on an older bootloader needs one firmware load with `uploader.py` first, or the bootloader by BOOTSEL as in step 2.
 
 ### Recovering a board
 
@@ -205,7 +209,6 @@ These are the ones that matter when flying. The full list of open work is in the
 - DShot600 is the only DShot rate flown. DShot150 and DShot300 have run on the bench, and DShot1200 is not supported. CAN and serial ESC telemetry are not available on these boards; use bidirectional DShot for RPM.
 - ESC passthrough, for configuring and flashing ESCs through the motor outputs, has been tested with AM32 ESCs on RPI_UAVFC only. Pico2 has no DShot outputs and does not have it.
 - On RPI_UAVFC the battery voltage is accurate, but the current input's gain depends on the ESC and the board revision, and its zero moves with board temperature, by 2-3 mV per degree C on the boards flown so far. `BATT_AMP_PERVLT` 50 is nominal. A TBS 8S 4-in-1 measured on the bench needs about 200. An iFlight BLITZ E55 flew well on 295, but that figure comes from a model of motor current rather than a meter, and one charger reading suggests nearer 420; check it against what your charger puts back into the pack. Even with the right scale the reading can be several amps out, so do not rely on consumed capacity or sag compensation, and leave `BATT_FS_VOLTSRC` at 0.
-- Plane: do not launch in TAKEOFF with the aircraft held near vertical. There the controller can take the aircraft for inverted and, until ArduPilot/ardupilot#35564 merges, then command a dive: a wing held about 85 degrees nose-up was flown into the ground that way on 2026-12-05 (`Tools/RP2350/HISTORY.md`). Throw it at a moderate nose-up angle, and leave the takeoff attitude check on (`FLIGHT_OPTIONS` bit 2 clear).
 - On RPI_UAVFC, `ESC_CALIBRATION` 2 or 3 makes the board reboot repeatedly. Calibrate ESCs with the throttle-high procedure.
 - The microSD write rate is limited by the RP2350, so high-rate logging drops messages, more so in position modes. Use the `ISBH`/`ISBD` batch sampler for spectral analysis and check `DSF.Dp` before trusting a logged rate.
 - RPI_UAVFC has no compass; attach one to the GPS connector's I2C bus, and calibrate its motor interference compensation. On a 5 inch quad in Acro, too little compensation turned the compass heading by up to 80 degrees and tripped EKF failsafes. Current-based compensation (`COMPASS_MOTCT` 2) inherits the current input's temperature drift, so calibrate it at the board temperature you fly at and recheck it on a warmer day, or use throttle-based compensation (`COMPASS_MOTCT` 1), which does not read the current input.

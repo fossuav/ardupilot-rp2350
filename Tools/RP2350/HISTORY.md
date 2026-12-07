@@ -16,8 +16,9 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   `vanish_capture.py` with the probe
   (`../ardupilot-pr-analysis/32995/tools/pico2_bench/`).
 
-  An optional test of the wiring: unwire the probe and soak again. The
-  Pico2 binary stays out of the release until that is decided.
+  An optional test of the wiring: unwire the probe and soak again. Pico2
+  ships in alpha2 all the same, and the drop-outs are not listed among
+  the README's known limitations (decided 2026-12-07).
 - The USB boot stall fix is #32995's `98ca79e10c` (2026-12-07, below).
   It is clean in 142 closed-port boots on the Pico 2, but has not flown,
   and RPI_UAVFC, which shares the code, has not been tried. USB is not

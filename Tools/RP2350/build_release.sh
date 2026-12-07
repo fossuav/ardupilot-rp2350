@@ -3,9 +3,9 @@
 #
 # usage: Tools/RP2350/build_release.sh TAG
 #
-# Builds Copter for each board in BOARDS from the checked-out commit and
-# copies the images, the committed bootloaders, uploader.py (for users who
-# have only the release) and a SHA256SUMS file into
+# Builds each board's vehicles (see vehicles() below) from the checked-out
+# commit and copies the images, the committed bootloaders, uploader.py (for
+# users who have only the release) and a SHA256SUMS file into
 # build/rp2350-release/TAG/. GitHub release assets are a flat list, so each
 # file is prefixed with its board name; the names carry no version, which
 # keeps the README's releases/latest/download links working across releases.
@@ -13,6 +13,14 @@
 set -euo pipefail
 
 BOARDS=(RPI_UAVFC Pico2)
+
+# the vehicles released for a board: those that have run on it
+vehicles() {
+    case $1 in
+        RPI_UAVFC) echo copter plane ;;
+        *) echo copter ;;
+    esac
+}
 
 if [ $# -ne 1 ] || [[ ! "$1" =~ ^[A-Za-z0-9._-]+$ ]]; then
     echo "usage: $0 TAG    (TAG may contain only letters, digits, '.', '_' and '-')" >&2
@@ -44,12 +52,15 @@ mkdir -p "$OUT"
 
 for board in "${BOARDS[@]}"; do
     ./waf configure --board "$board"
-    ./waf copter
     bin=build/$board/bin
-    for f in arducopter.apj arducopter.uf2 arducopter.bin arducopter_with_bl.hex; do
-        cp "$bin/$f" "$OUT/${board}_$f"
+    for vehicle in $(vehicles "$board"); do
+        ./waf "$vehicle"
+        prog=ardu$vehicle
+        for f in $prog.apj $prog.uf2 $prog.bin ${prog}_with_bl.hex; do
+            cp "$bin/$f" "$OUT/${board}_$f"
+        done
+        cp "$bin/$prog" "$OUT/${board}_$prog.elf"
     done
-    cp "$bin/arducopter" "$OUT/${board}_arducopter.elf"
     cp "Tools/bootloaders/${board}_bl.uf2" "Tools/bootloaders/${board}_bl.bin" "$OUT/"
 done
 cp Tools/scripts/uploader.py "$OUT/"

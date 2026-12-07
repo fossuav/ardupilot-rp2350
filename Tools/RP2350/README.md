@@ -41,9 +41,10 @@ head is taken, and the README says which version it carries.
 ## Releases
 
 Releases are GitHub releases on fossuav/ardupilot-rp2350, with prebuilt
-Copter firmware for the boards that have flown (`BOARDS` in
-`build_release.sh`: RPI_UAVFC and Pico2). Laurel is left to build from
-source until it has flown on the current code.
+firmware for each board and the vehicles that have run on it (`BOARDS`
+and `vehicles()` in `build_release.sh`): Copter for RPI_UAVFC and Pico2,
+and Plane for RPI_UAVFC. Laurel is left to build from source until it has
+flown on the current code.
 
 ```sh
 # from a clean checkout of the commit to release
