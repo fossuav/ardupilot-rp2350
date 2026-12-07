@@ -158,6 +158,31 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 - Log 7 of 2026-10-31 had a radio failsafe on the ground, 37 s after
   disarming. Not investigated.
 
+## 2026-12-07, night - review fixes: the NeoPixel pin and PIO UART enables
+
+The review bot's round 50 on #32995 had two should-fix items, both real:
+
+- `PAL_PAD()` wraps a pin number modulo 32, so a NeoPixel strip on
+  RPI_UAVFC's output 10 (GPIO41, `BRD_ALT_CONFIG` 1) was bound to GPIO9,
+  motor 1's pin. #32995's `967349abf3` refuses a PIO output above GPIO31.
+- PIOUART changed PIO0's CTRL by read-modify-write, though its two ports
+  share it. `3f5751ccc7` writes through the set and clear aliases.
+
+On the COM15 bench board, with `BRD_ALT_CONFIG` 1, NeoPixel on outputs
+8-10 and a GPS on SERIAL4, so that both PIO UARTs keep restarting their
+ports while they search:
+
+| build | GPIO2 (8) | GPIO5 (9) | GPIO9 (motor 1) | GPIO41 (10) | PIO1 SMs | PIO0 SMs |
+|---|---|---|---|---|---|---|
+| `9fd5211b`, before | PIO1 | PIO1 | PIO1 | PWM | 3 | 4 |
+| `ce303c14`, after | PIO1 | PIO1 | PWM | PWM | 2 | 4 in 80 of 80 samples |
+
+The bench board has no receiver, so the PIO UART change has only been
+checked for running; CRSF on the quad is to be checked before alpha2 is
+pushed. alpha2 also takes #35553's `1e99891943`, which keeps errno
+across `apfs_fclose()`. #35410's `b149fda726` (the trigger timer out of
+IOMCU firmware) is left for the next refresh: it changes no RP2350 code.
+
 ## 2026-12-07, night - alpha2 on #32995 at 5d2526e4b3
 
 #32995 gained `729b318c92` (bootloader updates from the firmware) and
