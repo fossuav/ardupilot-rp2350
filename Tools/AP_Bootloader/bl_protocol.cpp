@@ -984,7 +984,7 @@ bootloader(unsigned timeout)
             // save the first words and don't program it until everything else is done
 #if defined(RP2350)
             // the uploader's CRC covers the real first words, so take ours before they are masked below
-            prog_crc_sum = crc32_small(prog_crc_sum, flash_buffer.c, arg);
+            prog_crc_sum = crc_crc32(prog_crc_sum, flash_buffer.c, arg);
             prog_crc_len += arg;
 #endif  // defined(RP2350)
 #if !BOOT_FROM_EXT_FLASH
@@ -1035,35 +1035,44 @@ bootloader(unsigned timeout)
               stm32_flash_write() does read each page back through XIP
               before reporting success; that per-page check has not shown
               the problem, but the two have not been reconciled.
-             */
-            /* Build the authoritative CRC from received bytes + 0xFF padding. */
-            sum = prog_crc_sum;
-            for (uint32_t p = prog_crc_len; p < board_info.fw_size; p += 4) {
-                uint32_t fill = 0xFFFFFFFF;
-                sum = crc32_small(sum, (uint8_t *)&fill, sizeof(fill));
-            }
 
+              The table-driven crc_crc32() gives the same values as
+              crc32_small(). Bit by bit, the two 4 MB passes took 4.6 s,
+              and ground stations wait less than that for the reply.
+             */
             {
                 /* XIP cross-check: read back flash and compare against sum.
                  * Mismatch could be a write failure or a QMI timing issue;
                  * log to WATCHDOG scratch for OpenOCD inspection. */
                 uint32_t xip_sum = 0;
-                for (uint32_t p = 0; p < board_info.fw_size; p += 4) {
-                    uint32_t bytes;
+                uint32_t words[64];
+                for (uint32_t p = 0; p < board_info.fw_size; p += sizeof(words)) {
+                    const uint32_t n = MIN(uint32_t(sizeof(words)), board_info.fw_size - p);
+                    for (uint32_t i = 0; i < n / 4; i++) {
+                        const uint32_t addr = p + i * 4;
 #if !BOOT_FROM_EXT_FLASH
-                    if (p < sizeof(first_words) && first_words[0] != 0xFFFFFFFF) {
-                        bytes = first_words[p/4];
-                    } else
+                        if (addr < sizeof(first_words) && first_words[0] != 0xFFFFFFFF) {
+                            words[i] = first_words[addr/4];
+                            continue;
+                        }
 #endif  // !BOOT_FROM_EXT_FLASH
-                    {
-                        bytes = flash_func_read_word(p);
+                        words[i] = flash_func_read_word(addr);
                     }
-                    xip_sum = crc32_small(xip_sum, (uint8_t *)&bytes, sizeof(bytes));
+                    xip_sum = crc_crc32(xip_sum, (uint8_t *)words, n);
                 }
                 if (prog_crc_len == 0) {
                     sum = xip_sum;
-                } else if (xip_sum != sum) {
-                    WATCHDOG->SCRATCH[3] = 0xBAD0C000U; /* XIP/received-bytes CRC mismatch */
+                } else {
+                    /* Build the authoritative CRC from received bytes + 0xFF padding. */
+                    uint32_t fill[64];
+                    memset(fill, 0xFF, sizeof(fill));
+                    sum = prog_crc_sum;
+                    for (uint32_t p = prog_crc_len; p < board_info.fw_size; p += sizeof(fill)) {
+                        sum = crc_crc32(sum, (uint8_t *)fill, MIN(uint32_t(sizeof(fill)), board_info.fw_size - p));
+                    }
+                    if (xip_sum != sum) {
+                        WATCHDOG->SCRATCH[3] = 0xBAD0C000U; /* XIP/received-bytes CRC mismatch */
+                    }
                 }
             }
 #else
