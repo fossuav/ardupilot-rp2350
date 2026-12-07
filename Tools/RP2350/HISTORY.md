@@ -31,9 +31,9 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   LED signal until it is set to 0. The flight wing's powered bench found
   its ESC lead on the LED connector (2026-11-27, later).
 - OneShot and output 8 at function 0 flew on the wing on 2026-12-05
-  (below); whether its buzzer sounds was not checked. #35410's rate-thread
-  part has run only on the bench: it needs OneShot motors on Copter or
-  QuadPlane.
+  (below), and Andy reports its buzzer sounded in those flights.
+  #35410's rate-thread part has run only on the bench: it needs OneShot
+  motors on Copter or QuadPlane.
 - Upstream, not the port: Plane's fixed-wing input shaping (`7e7960e032`)
   is reset to error/tau whenever the Euler roll reads 90 deg or more. On
   2026-12-05 that sent the wing's shaped pitch target to -67 deg after a
