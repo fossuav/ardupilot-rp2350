@@ -102,9 +102,13 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   into #32995's first 51 commits.
 - Take #34474's current head. The branch carries its first version, without
   the timeout that closes an FTP session whose reply cannot be sent.
-- Untested: loading an `.apj` from Mission Planner or QGroundControl. This
-  repository's `uploader.py` allows for the RP2350's slow erase and CRC; a
-  ground station's own uploader may time out.
+- Mission Planner loads an `.apj` only through the bootloaders rebuilt on
+  2026-12-07 (below). The release notes must tell users to install the new
+  bootloader by BOOTSEL and the UF2 first; `uploader.py` works with
+  either. QGroundControl is untried.
+- The rebuilt bootloaders carry the ChibiOS changes since 2026-10-28.
+  RPI_UAVFC has run its new one through boot, erase, program and verify;
+  Pico2's and Laurel's are built only.
 - Laurel binaries, once Laurel has flown on the current code.
 - A single UF2 holding the bootloader and the firmware, skipping the
   parameter area, would make a first install one copy. Needs trying on a
@@ -146,6 +150,44 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   reporting 0.4-1.4 degrees of spread. Not raised upstream.
 - Log 7 of 2026-10-31 had a radio failsafe on the ground, 37 s after
   disarming. Not investigated.
+
+## 2026-12-07, later - alpha2 on #32995 at f328fe4ca2: Mission Planner loads firmware
+
+Mission Planner could not load an `.apj` onto an RP2350 board. Before it
+erases, it asks the bootloader for the CRC of what is in flash (GET_CRC).
+On RP2350 that took 4.61 s: two bit-by-bit passes over the 4 MB
+application area, one of them a padding sum a session that programmed
+nothing throws away. Mission Planner waits about 1.5 s, then reports
+"lost connection with the board". It had erased nothing; the flight quad
+was booted back onto its firmware.
+
+#32995 gained two commits, a fast-forward from `98ca79e10c` (103
+commits):
+
+- `5a5045c03c` uses the table-driven `crc_crc32()`, which gives the same
+  values, and skips the padding sum when nothing was programmed. It is
+  RP2350-only: MatekF405's bootloader code is byte-identical with and
+  without it.
+- `f328fe4ca2` rebuilds the RPI_UAVFC, Pico2 and Laurel bootloaders at
+  it, against the PR's ChibiOS pin.
+
+On the bench RPI_UAVFC, its new bootloader written over SWD:
+
+| | GET_CRC |
+|---|---|
+| before programming | 0.70 s (three of three; 4.61 s on the old bootloader) |
+| after programming | 0.90 s, verify matched |
+
+Mission Planner then loaded alpha2's `.apj`: erase 2.2 s, program 41 s,
+verify 0.92 s.
+
+A board keeps its bootloader until one is installed by BOOTSEL and the
+UF2, since the firmware cannot rewrite it.
+
+alpha2's 114 commits above the PR replayed onto it unchanged (all
+identical by `git range-diff`). The tree differs from the old head by
+exactly the two commits, and the ChibiOS pin is unchanged. The old head is
+local branch `pre-rebase/ArduPilot-4.8-rp2350-alpha2-20261207b`.
 
 ## 2026-12-07 - alpha2 on #32995 at 98ca79e10c: the USB boot stall fix
 
