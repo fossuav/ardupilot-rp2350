@@ -106,6 +106,15 @@ static const eventmask_t EVT_PWM_SEND_NEXT  = EVENT_MASK(14);
 static const eventmask_t EVT_LED_SEND  = EVENT_MASK(15);
 // EVT_ONESHOT_TRIGGER  = 17
 
+// IOMCU firmware never sets force_trigger, so it never starts oneshot pulses
+// from oneshot_trigger_timer. A constant rather than #if, which would leave
+// oneshot_trigger_needed set but unused
+#if defined(IOMCU_FW)
+static constexpr bool oneshot_trigger_timer_used = false;
+#else
+static constexpr bool oneshot_trigger_timer_used = true;
+#endif
+
 // #pragma GCC optimize("Og")
 
 /*
@@ -229,7 +238,9 @@ void RCOutput::init()
 #endif
     chMtxObjectInit(&trigger_mutex);
     chVTObjectInit(&_dshot_rate_timer);
-    chVTObjectInit(&oneshot_trigger_timer);
+    if (oneshot_trigger_timer_used) {
+        chVTObjectInit(&oneshot_trigger_timer);
+    }
     // setup default output rate of 50Hz
     set_freq(0xFFFF ^ ((1U<<chan_offset)-1), 50);
 
@@ -978,7 +989,8 @@ void RCOutput::push_local(void)
         const rcout_timer_t now = rcout_micros();
         if (!pulse_separation_pending(now)) {
             start_group_pulses();
-        } else if (oneshot_trigger_needed && force_trigger && rcout_thread_ctx != nullptr) {
+        } else if (oneshot_trigger_timer_used && oneshot_trigger_needed && force_trigger &&
+                   rcout_thread_ctx != nullptr) {
             // while force_trigger is set, as it is while the fast rate loop drives the outputs, a push
             // does not wait for the last oneshot pulses: a timer starts its pulses once those and the
             // gap after them are over
