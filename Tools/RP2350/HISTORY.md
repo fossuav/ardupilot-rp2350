@@ -18,18 +18,10 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 
   An optional test of the wiring: unwire the probe and soak again. The
   Pico2 binary stays out of the release until that is decided.
-- A board booted on USB before any program opens its port latches
-  internal error 0x8000 and will not arm until rebooted (2026-12-05,
-  evening). The fix is local, not pushed: `ca60a620ea` and its `amend!`
-  `c3e47d5798`, on #32995's `8d92a7ba72`, on branch
-  `rp2350-v5-squashed-and-cleaned-and-rebased` in the worktree
-  `../ardupilot-rp2350-usbfix`. It is clean in 120 closed-port boots on
-  the Pico 2 (2026-12-06). Owed:
-  - the state check round three found: test `sdu->state` before touching
-    `sdu->config` in the drain, a hazard already in #32995's loop;
-  - an autosquash, then the push and alpha2's replay onto it.
-
-  RPI_UAVFC shares the code but has not been tried.
+- The USB boot stall fix is #32995's `98ca79e10c` (2026-12-07, below).
+  It is clean in 142 closed-port boots on the Pico 2, but has not flown,
+  and RPI_UAVFC, which shares the code, has not been tried. USB is not
+  used in flight, so the bench is its evidence.
 - Parameter download over USB takes 81-83 s on the Pico 2, about 15
   parameters a second. Not investigated.
 - RPI_UAVFC's servo outputs 5-10 and the buzzer's hand-over of its PWM
@@ -154,6 +146,27 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   reporting 0.4-1.4 degrees of spread. Not raised upstream.
 - Log 7 of 2026-10-31 had a radio failsafe on the ground, 37 s after
   disarming. Not investigated.
+
+## 2026-12-07 - alpha2 on #32995 at 98ca79e10c: the USB boot stall fix
+
+#32995 gained one commit, `98ca79e10c` "AP_HAL_ChibiOS: stop RP2350 USB
+writes waiting on a port nobody reads", pushed as a fast-forward from
+`8d92a7ba72` (101 commits). It folds:
+
+- the first version, `ca60a620ea`;
+- the third version's `amend!`;
+- a `fixup!` adding round three's state check, so the drain tests
+  `sdu->state` before touching `sdu->config`.
+
+The fold left the tree as it was. The branch's content is the patch that
+built with no warnings for Pico2, RPI_UAVFC and Laurel, and that ran 10
+more closed-port boots on the Pico 2 with no 0x8000.
+
+alpha2's 111 commits above the PR replayed onto it unchanged (all
+identical by `git range-diff`). The tree differs from the old head by
+exactly the new commit, and the ChibiOS pin is unchanged. The old head
+is local branch `pre-rebase/ArduPilot-4.8-rp2350-alpha2-20261207`. The
+firmware is now the one flown on 2026-12-05 plus this USB commit.
 
 ## 2026-12-06 - the Pico 2 with a probe: two clean soaks
 
