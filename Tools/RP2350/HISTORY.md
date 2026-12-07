@@ -158,6 +158,16 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 - Log 7 of 2026-10-31 had a radio failsafe on the ground, 37 s after
   disarming. Not investigated.
 
+## 2026-12-07, evening - ESC passthrough and DShot150 and 300 on the bench
+
+Andy retested ESC passthrough on RPI_UAVFC, and bench tested DShot150
+and DShot300, plain and bidirectional, on alpha2 with the bootloader
+update: all worked. BLHeli_32 ESCs answered bidirectional DShot at both
+rates. The developer notes had said, from AM32 ESCs that did not answer
+at 150 on 2026-11-20, that ESC firmware answers only at 300 and 600;
+that is the AM32 ESCs' limit, and #32995's `5d2526e4b3` corrects it.
+None of it has flown: DShot600 remains the only rate flown.
+
 ## 2026-12-07, evening - bootloader updates from the firmware
 
 Mission Planner's Bootloader Update was answered UNSUPPORTED on the
