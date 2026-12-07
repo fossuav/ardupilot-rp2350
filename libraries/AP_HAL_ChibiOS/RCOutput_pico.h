@@ -45,8 +45,9 @@ public:
      */
     static bool init(bool bidir, uint32_t bitrate);
 
-    // bind a channel to a GPIO. init() must have been called first.
-    static bool add_channel(uint8_t chan, uint8_t gpio);
+    // bind a channel to a GPIO, by its absolute number. init() must have
+    // been called first. Returns false for a GPIO the block cannot reach.
+    static bool add_channel(uint8_t chan, uint32_t gpio);
 
     // queue an already-encoded DShot frame (16 bits, checksum included)
     static void write_frame(uint8_t chan, uint16_t frame);
@@ -90,9 +91,10 @@ public:
     // claim the NeoPixel PIO block and load the program. Repeatable.
     static bool neopixel_init(void);
 
-    // bind the LED chain on an output channel to a GPIO, giving it a state
-    // machine of its own. neopixel_init() must have been called first.
-    static bool neopixel_add_channel(uint8_t chan, uint8_t gpio);
+    // bind the LED chain on an output channel to a GPIO, by its absolute
+    // number, giving it a state machine of its own. neopixel_init() must have
+    // been called first. Returns false for a GPIO the block cannot reach.
+    static bool neopixel_add_channel(uint8_t chan, uint32_t gpio);
 
     /*
       A frame is streamed a word at a time rather than handed over as a buffer,

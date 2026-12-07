@@ -1245,7 +1245,7 @@ void RCOutput::set_group_mode(pwm_group &group)
                 if (group.chan[j] == CHAN_DISABLED) {
                     continue;
                 }
-                ok = RCOutput_pico::neopixel_add_channel(group.chan[j], PAL_PAD(group.pal_lines[j]));
+                ok = RCOutput_pico::neopixel_add_channel(group.chan[j], group.pal_lines[j]);
             }
             if (!ok) {
                 /*
@@ -1325,7 +1325,7 @@ void RCOutput::set_group_mode(pwm_group &group)
                 if (group.chan[j] == CHAN_DISABLED) {
                     continue;
                 }
-                ok = RCOutput_pico::add_channel(group.chan[j], PAL_PAD(group.pal_lines[j]));
+                ok = RCOutput_pico::add_channel(group.chan[j], group.pal_lines[j]);
             }
             if (!ok) {
                 print_group_setup_error(group, "PIO DShot setup failed");

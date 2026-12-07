@@ -49,6 +49,10 @@ extern const AP_HAL::HAL& hal;
 // pointer. Offset from the PIO base, as in PIOUART.cpp.
 #define PIO_GPIOBASE_OFFSET 0x168U
 
+// Both blocks here run with GPIOBASE 0, and a PIO pin field is five bits, so
+// they reach GPIO0-31 only: GPIO41 would wrap to GPIO9, a motor pin.
+#define PIO_GPIO_COUNT 32U
+
 // FUNCSEL on RP2350: PIO0 is 6, PIO1 is 7, PIO2 is 8. 11 is UART_AUX, which is
 // where the DShot pads were being routed - the state machines ran but nothing
 // reached the pin. PIO0 belongs to PIOUART, so only the other two appear here.
@@ -349,14 +353,14 @@ void RCOutput_pico::start_sm(uint8_t chan, uint8_t gpio)
     rp2350_reg_set_bits(&pio->CTRL, 1U << (PIO_CTRL_SM_ENABLE_LSB + sm));
 }
 
-bool RCOutput_pico::add_channel(uint8_t chan, uint8_t gpio)
+bool RCOutput_pico::add_channel(uint8_t chan, uint32_t gpio)
 {
-    if (!_initialised || chan >= MAX_CHANNELS) {
+    if (!_initialised || chan >= MAX_CHANNELS || gpio >= PIO_GPIO_COUNT) {
         return false;
     }
-    _gpio[chan] = gpio;
+    _gpio[chan] = uint8_t(gpio);
     _chan_mask |= (1U << chan);
-    start_sm(chan, gpio);
+    start_sm(chan, uint8_t(gpio));
     return true;
 }
 
@@ -755,9 +759,9 @@ int8_t RCOutput_pico::neopixel_sm_for(uint8_t chan)
     return -1;
 }
 
-bool RCOutput_pico::neopixel_add_channel(uint8_t chan, uint8_t gpio)
+bool RCOutput_pico::neopixel_add_channel(uint8_t chan, uint32_t gpio)
 {
-    if (!_neop_initialised) {
+    if (!_neop_initialised || gpio >= PIO_GPIO_COUNT) {
         return false;
     }
     int8_t idx = neopixel_sm_for(chan);
@@ -772,7 +776,7 @@ bool RCOutput_pico::neopixel_add_channel(uint8_t chan, uint8_t gpio)
     _neop_chan[idx] = chan;
     _neop_chan_mask |= (1U << idx);
     _neop_last_send_us[idx] = AP_HAL::micros();
-    neopixel_start_sm(idx, gpio);
+    neopixel_start_sm(idx, uint8_t(gpio));
     return true;
 }
 
