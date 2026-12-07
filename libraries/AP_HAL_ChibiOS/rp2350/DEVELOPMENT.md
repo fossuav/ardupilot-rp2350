@@ -1265,11 +1265,10 @@ never re-muxes; the generated output of all 44 STM32 boards that use
   the decode takes its scale from the divider it programs. The ESC answers
   at 5/4 of the bitrate, so a reply is 5.56 samples a telemetry bit at every
   rate. At 200 MHz on the bench, AM32 replies at 0 rpm decoded with no
-  errors at DShot600 and DShot300; no spinning motor yet. At bidirectional
-  DShot150 the ESCs never answered: ESC firmware answers at 300 and 600, as
-  ArduPilot's DShot documentation says. Plain DShot150 and 300 ran at their
-  rates and the state machines took every frame; ESC acceptance could not be
-  seen without motors.
+  errors at DShot600 and DShot300, but those AM32 ESCs never answered
+  bidirectional DShot150. BLHeli_32 ESCs answered bidirectional DShot150
+  and DShot300 on the bench, and plain DShot150 and 300 drove ESCs
+  correctly there.
 - The frame goes in the low half of the FIFO word, as both programs start
   with `out y, 16`; in the high half a valid throttle-zero frame goes out.
 - `send_pulses_DMAR()` returns the group to IDLE itself, as no DMA
