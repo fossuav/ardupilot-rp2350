@@ -158,6 +158,22 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 - Log 7 of 2026-10-31 had a radio failsafe on the ground, 37 s after
   disarming. Not investigated.
 
+## 2026-12-07, night - alpha2 on #32995 at 5d2526e4b3
+
+#32995 gained `729b318c92` (bootloader updates from the firmware) and
+`5d2526e4b3` (the developer notes' DShot150 correction), 105 commits,
+both as fast-forwards. alpha2 was replayed onto it:
+
+- 116 of its commits are identical by `git range-diff`;
+- the Lua image hwdef commit differs only in its context, the comment
+  `729b318c92` rewrote;
+- the cherry-picks of the two new PR commits were dropped;
+- the README's removal of the Plane and Pico 2 items was folded into
+  the commit that releases Plane, with its message corrected.
+
+The tree is the old head's, and the ChibiOS pin is unchanged. The old
+head is local branch `pre-rebase/ArduPilot-4.8-rp2350-alpha2-20261207c`.
+
 ## 2026-12-07, evening - ESC passthrough and DShot150 and 300 on the bench
 
 Andy retested ESC passthrough on RPI_UAVFC, and bench tested DShot150
@@ -176,8 +192,8 @@ flight quad: the RP2350 boards were built without bootloader flashing
 until someone used BOOTSEL. #32995 gained `729b318c92`, which builds it
 in as on STM32 boards: the board's `Tools/bootloaders` binary goes into
 ROMFS (+14.4 KB of flash on RPI_UAVFC) and the firmware writes it
-through the flash driver parameter storage uses. alpha2 carries it as a
-cherry-pick until the next replay.
+through the flash driver parameter storage uses. alpha2 carried it as a
+cherry-pick until the replay above.
 
 On the COM15 bench board, given the October bootloader over SWD:
 
