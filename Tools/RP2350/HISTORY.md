@@ -103,12 +103,18 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 - Take #34474's current head. The branch carries its first version, without
   the timeout that closes an FTP session whose reply cannot be sent.
 - Mission Planner loads an `.apj` only through the bootloaders rebuilt on
-  2026-12-07 (below). The release notes must tell users to install the new
-  bootloader by BOOTSEL and the UF2 first; `uploader.py` works with
-  either. QGroundControl is untried.
+  2026-12-07 (below). A board on the October bootloader takes this
+  firmware once by `uploader.py`, or the bootloader by BOOTSEL and the
+  UF2; after that, Mission Planner's Bootloader Update installs the new
+  bootloader from the firmware. The release notes must say so.
+  QGroundControl is untried.
 - The rebuilt bootloaders carry the ChibiOS changes since 2026-10-28.
-  RPI_UAVFC has run its new one through boot, erase, program and verify;
-  Pico2's and Laurel's are built only.
+  RPI_UAVFC has run its new one through boot, erase, program and verify,
+  and installed it from the firmware; Pico2's and Laurel's are built
+  only, and the firmware can now write them.
+- After Disconnect, Mission Planner's firmware load sometimes asks to
+  unplug the board: its own threads take the heartbeats it is waiting
+  for (below). Load firmware while connected.
 - Laurel binaries, once Laurel has flown on the current code.
 - A single UF2 holding the bootloader and the firmware, skipping the
   parameter area, would make a first install one copy. Needs trying on a
@@ -150,6 +156,43 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   reporting 0.4-1.4 degrees of spread. Not raised upstream.
 - Log 7 of 2026-10-31 had a radio failsafe on the ground, 37 s after
   disarming. Not investigated.
+
+## 2026-12-07, evening - bootloader updates from the firmware
+
+Mission Planner's Bootloader Update was answered UNSUPPORTED on the
+flight quad: the RP2350 boards were built without bootloader flashing
+(`AP_BOOTLOADER_FLASHING_ENABLED 0`), so a board kept its bootloader
+until someone used BOOTSEL. #32995 gained `729b318c92`, which builds it
+in as on STM32 boards: the board's `Tools/bootloaders` binary goes into
+ROMFS (+14.4 KB of flash on RPI_UAVFC) and the firmware writes it
+through the flash driver parameter storage uses. alpha2 carries it as a
+cherry-pick until the next replay.
+
+On the COM15 bench board, given the October bootloader over SWD:
+
+| step | result |
+|---|---|
+| Bootloader Update, October bootloader | Erasing, Flashing, Flash OK; ACK in 0.5 s, no heartbeat gap |
+| Bootloader Update again | up to date |
+| GET_CRC in the bootloader | 0.70 s (4.61 s on the October one) |
+| parameter write after | stored |
+
+The first attempt hung the main loop. The board had been reset by
+OpenOCD with the probe attached, which left core1 in the boot ROM (the
+case `DEVELOPMENT.md` describes), so every flash operation waited on a
+park handshake core1 could not answer. Flash was untouched. After a
+clean chip reset core1 ran and the update went through.
+
+The flight quad's "unplug the board and plug back in" prompt is Mission
+Planner's own race. After Disconnect, its firmware load reopens the port
+on the main connection and waits 2.2 s for a heartbeat. The board sent
+one within 26 ms of the reopen, but Mission Planner also re-requested
+streams and camera information, whose commands hand the port back to its
+main reader thread, and that thread took the heartbeats. The 09:46 load
+on COM15 got its heartbeat first. On the bench board the first heartbeat
+after a reopen came within 0.1 s in four tries (5, 31 and 60 s closed,
+with and without streams). Loading firmware while connected avoids the
+reopen.
 
 ## 2026-12-07, later - alpha2 on #32995 at f328fe4ca2: Mission Planner loads firmware
 
