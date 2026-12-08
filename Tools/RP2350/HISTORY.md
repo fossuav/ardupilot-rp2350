@@ -158,6 +158,39 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 - Log 7 of 2026-10-31 had a radio failsafe on the ground, 37 s after
   disarming. Not investigated.
 
+## 2026-12-08 - alpha2 on #32995 at 15126265c8, Lua in SRAM and fewer collections
+
+alpha2 was rebuilt on #32995's head `15126265c8` with each follow-up PR at
+its current head. Against the previous alpha2 (`f21a6d3de0`) its tree
+changes by three commits:
+
+- #32995's `15126265c8` runs the Lua interpreter, the collector's mark and
+  sweep and object allocation from SRAM, 10.2 KB taken from the heap.
+- #35513's `672da4aa98` stops the full collection after every script run
+  when scripts run from the image, except after a run that gave an object
+  a finalizer or ended a script; otherwise one comes within a second.
+- #35410's `b149fda726` keeps the OneShot trigger timer out of IOMCU
+  firmware; nothing changes on RP2350.
+
+The cherry-picks of #32995's `967349abf3` and `3f5751ccc7` are dropped, as
+the PR head has them. #34474's head `d90898ca0e` adds a wait for room on the
+link that master already has (`4a2081a7c8`); on this base it comes to the
+first version the branch carries, which stays. `672da4aa98` needed its
+constant placed without #35513's Lua coverage code, which the branch does not
+carry.
+
+In Simulation-on-Hardware on the COM15 RPI_UAVFC, flying a 20-move aerobatic
+display with thread statistics off and core 0 profiled over SWD:
+
+| | script runs a second | Lua's share of core 0 | collection's share |
+|---|---|---|---|
+| `f21a6d3de0` | 38.3 | 10.7% | 3.4% |
+| with the interpreter in SRAM | 41.5 | 9.0% | 3.1% |
+| and no per-run collection | 51.1 | 6.6-7.4% | 0.1% |
+
+The Lua heap ran 43-81 KB against 42-49 KB, with no growth. These changes
+have not flown on a real vehicle yet.
+
 ## 2026-12-07, night - review fixes: the NeoPixel pin and PIO UART enables
 
 The review bot's round 50 on #32995 had two should-fix items, both real:
