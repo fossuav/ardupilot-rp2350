@@ -188,6 +188,14 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   with no byte dropped on the PIO UART, while the transmitter was being
   handled. The others were not investigated.
 
+## 2026-12-08, night - 200 MHz verified by Raspberry Pi
+
+Andy reports that Raspberry Pi has verified the 200 MHz core clock with
+the flash at 100 MHz, so the README no longer lists it among the known
+limitations. #32995's own text still calls it a clock above the
+datasheet's, validated only by testing: the RPI_UAVFC, Laurel and Pico2
+READMEs and `rp2350/DEVELOPMENT.md`.
+
 ## 2026-12-08, night - alpha2 released again at fdcd9634b7
 
 `rp2350-alpha2` was deleted and published again at 17:54 UTC from
