@@ -8,12 +8,6 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 
 ## Open work
 
-- Release alpha2 again from this branch. Its code is that of the
-  release at `7239862e92` (2026-12-08, below), on the PRs' commits as
-  folded that evening; whether it replaces `rp2350-alpha2` or takes a new
-  tag is not decided. `ArduPilot-4.8-rp2350` moves to it.
-- Upstream's "weekly signing security" workflow, new in the 2026-11-27
-  master, is enabled on this repository: run `disable_upstream_ci.sh`.
 - Issue #3 (alpha1, RPI_UAVFC): with a companion computer on SERIAL3, a
   PIO UART, at 115200-921600 baud, periodic MAVLink streams stop for
   good once a ground station downloads the parameters, while replies and
@@ -193,6 +187,27 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   the receiver: its bytes fell and its link quality restarted from 0,
   with no byte dropped on the PIO UART, while the transmitter was being
   handled. The others were not investigated.
+
+## 2026-12-08, night - alpha2 released again at fdcd9634b7
+
+`rp2350-alpha2` was deleted and published again at 17:54 UTC from
+`fdcd9634b7`, with the same title and asset names. Its notes give the
+new commit, say that it replaces the morning's build with the same
+code, and add the 2026-12-08 flight. Its firmware reports `fdcd9634`. Each `.bin` differs from
+the morning's in 18 bytes, all of them the commit hash in the version
+string and its numeric copy; the bootloaders and `uploader.py` are
+byte-identical. All 20 downloaded assets match `SHA256SUMS`.
+
+- The morning's commit is kept by tag `rp2350-alpha2-7239862e`, and its
+  staged files, `.elf` included, in
+  `build/rp2350-release/rp2350-alpha2-7239862e/`.
+- `ArduPilot-4.8-rp2350` was force-pushed from `7239862e92` to
+  `fdcd9634b7`, past the repository's no-force-push rule, which Andy's
+  account may bypass.
+- `disable_upstream_ci.sh` turned off "weekly signing security". GitHub
+  refuses to disable Dependabot Updates, which runs from upstream's
+  `.github/dependabot.yml`, so the script now skips `dynamic/` workflows.
+  It opened PR #2 on 2026-11-08 and may open more.
 
 ## 2026-12-08, night - checks before releasing alpha2 again
 
