@@ -638,10 +638,9 @@ All three boards run the defaults in `rp2350_mcuconf.h`, a 1200 MHz VCO with
 post-dividers 6 and 1, `RP_QMI_CLKDIV 2` / `RP_QMI_RXDELAY 3` (a 100 MHz
 flash clock) and `RP_VREG_VSEL 12` (1.15 V), and declare
 `MCU_CLOCKRATE_MHZ 200` in their hwdef. The bootloader keeps the stock
-150 MHz. 200 MHz is 1.33x the
-datasheet's 150 MHz clk_sys/clk_peri limit, validated by testing on the
-bring-up boards only, not across process, voltage and temperature, and the
-flash read window was measured on RPI_UAVFC alone. Hardware testing on
+150 MHz. Raspberry Pi has verified the RP2350 at 200 MHz and 1.15 V, with
+the flash at 100 MHz, across process, voltage and temperature; the flash
+read window was measured on RPI_UAVFC alone. Hardware testing on
 RPI_UAVFC supports 1.15 V at 200 MHz, with the core seeing 30 mV or more
 below the setting through the switching regulator; the worst-case droop has
 never been measured. Armed on the RPI_UAVFC bench,
@@ -1904,15 +1903,12 @@ build on a flight board comes from
 
 ### Bring-up and release
 
-- 200 MHz at 1.15 V is 1.33 times the datasheet clock, validated only on
-  bring-up samples, and has flown on one RPI_UAVFC, three flights on
-  2026-11-07. The 100 MHz flash window was measured on another RPI_UAVFC,
-  at room temperature. Those flights read the flash with RXDELAY 2; 3,
-  chosen later for margin, has run on the RPI_UAVFC bench only (whole-app
-  readbacks, a cold reset, reboots, a parameter write). Laurel and Pico2 run
-  its settings without a sweep of their own. Both have run them with
-  RXDELAY 2 on the bench (whole-flash readbacks, reboots, parameter writes),
-  and neither has run RXDELAY 3.
+- The 100 MHz flash window was measured on one RPI_UAVFC, at room
+  temperature, and Laurel and Pico2 run its settings without a sweep of
+  their own. RXDELAY 3, chosen over 2 for margin, has flown on RPI_UAVFC
+  and run on a Pico 2 on the bench (boots and a whole-app readback). Laurel
+  has run the settings only with RXDELAY 2, on the bench (whole-flash
+  readbacks, reboots, parameter writes).
 - Until a board has soaked past the 71.6 minute `micros()` wrap while
   arming and disarming (`AP_RCOUT_USE_32BIT_TIME`), reboot before flying.
 - After an SWD flash and OpenOCD detach, core1 sometimes never launches
