@@ -8,6 +8,10 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 
 ## Open work
 
+- alpha2 carries #32995 at `741d943b00`; the PR's head `0e6811c699` adds
+  two docs commits on Raspberry Pi's verification of 200 MHz (2026-12-08,
+  night, below). Take them at the next refresh, and fold them into the
+  commits they amend at the PR's next squash.
 - Issue #3 (alpha1, RPI_UAVFC): with a companion computer on SERIAL3, a
   PIO UART, at 115200-921600 baud, periodic MAVLink streams stop for
   good once a ground station downloads the parameters, while replies and
@@ -190,11 +194,16 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 
 ## 2026-12-08, night - 200 MHz verified by Raspberry Pi
 
-Andy reports that Raspberry Pi has verified the 200 MHz core clock with
-the flash at 100 MHz, so the README no longer lists it among the known
-limitations. #32995's own text still calls it a clock above the
-datasheet's, validated only by testing: the RPI_UAVFC, Laurel and Pico2
-READMEs and `rp2350/DEVELOPMENT.md`.
+Andy reports that Raspberry Pi has verified the RP2350 at 200 MHz and
+1.15 V, with the flash at 100 MHz, across process, voltage and
+temperature, so the README no longer lists it among the known
+limitations.
+
+#32995 gained two commits, pushed as a fast-forward to `0e6811c699` (106
+commits), that drop the caveat from the RPI_UAVFC, Laurel and Pico2
+READMEs and `rp2350/DEVELOPMENT.md`. The latter's open-work entry now
+also says RXDELAY 3 has flown on RPI_UAVFC and run on a Pico 2. The PR
+description ticks its silicon-spread item. Both commits are docs only.
 
 ## 2026-12-08, night - alpha2 released again at fdcd9634b7
 
