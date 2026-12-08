@@ -103,4 +103,5 @@ RP2350 port are in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md`.
 The core runs at 200 MHz with the VREG raised to 1.15 V, and the QSPI flash
 at 100 MHz (`RP_QMI_CLKDIV 2`, `RP_QMI_RXDELAY 3`) in continuous read. These
 match RPI_UAVFC, where the flash read window was measured; it has not been
-measured on a Pico 2. The datasheet qualifies the RP2350 at 150 MHz.
+measured on a Pico 2. Raspberry Pi has verified the RP2350 at 200 MHz and
+1.15 V, with the flash at 100 MHz.

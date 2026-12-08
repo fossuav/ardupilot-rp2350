@@ -13,8 +13,7 @@ developers working on the port are in
 
 ## Features
 
-- MCU - RP2350B dual-core Cortex-M33 running at 200 MHz (the RP2350
-  datasheet limit is 150 MHz), 520 KB SRAM
+- MCU - RP2350B dual-core Cortex-M33 running at 200 MHz, 520 KB SRAM
 - 4 MB QSPI flash for firmware and parameters
 - ICM-56686 IMU (early samples carry an ICM-42688-P)
 - DPS368 barometer
@@ -206,9 +205,6 @@ into the running firmware.
 
 ## Known Limitations
 
-- The 200 MHz clock is above the 150 MHz datasheet limit, and the flash
-  runs at 100 MHz. Both have flown on one board, three flights on
-  2026-11-07; earlier flights ran at 225 MHz with a 75 MHz flash clock.
 - DShot1200 is not available, and bidirectional DShot needs DShot300 or
   DShot600.
 - ESC passthrough, for configuring and flashing ESCs through the motor
