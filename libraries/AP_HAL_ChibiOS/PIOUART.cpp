@@ -14,8 +14,10 @@
 
 #include <AP_HAL/AP_HAL.h>
 #include <AP_Common/ExpandingString.h>
+#include <AP_Math/AP_Math.h>
 #include <hal.h>
 #include <hrt.h>
+#include "UARTDriver.h"
 
 #if CONFIG_HAL_BOARD == HAL_BOARD_CHIBIOS
 
@@ -26,10 +28,6 @@ extern const AP_HAL::HAL &hal;
 // GPIO funcsel for PIO0=6, PIO1=7
 #define RP_GPIO_FUNCSEL_PIO0  6U
 #define RP_GPIO_FUNCSEL_PIO1  7U
-
-// Default ring-buffer sizes; the TX interrupt drains the TX ring into the FIFO
-static const uint16_t PIO_UART_RX_BUF = 512;
-static const uint16_t PIO_UART_TX_BUF = 512;
 
 // TX FIFO depth per state machine (joined)
 static const uint8_t PIO_TX_FIFO_DEPTH = 8U;   // FJOIN_TX, see _start_tx_sm()
@@ -763,9 +761,24 @@ void PIORXDriver::_begin(uint32_t b, uint16_t rxSpace, uint16_t txSpace)
         return;
     }
 
-    if (rxSpace == 0) {
-        rxSpace = PIO_UART_RX_BUF;
-    }
+    /*
+      The floors UARTDriver::_begin() gives a hardware UART: 25 ms of receive
+      at this baud rate, for a reader polling at 40 Hz, and room on transmit
+      for any MAVLink frame. A MAVLink port asks for 128 and 256 bytes, and a
+      266 byte FTP reply never fits in 256.
+
+      Unlike UARTDriver's, the rings are sized at the first begin() only: the
+      interrupt works on them between begins, so resizing would mean stopping
+      the port around the allocation.
+     */
+    uint32_t min_rx = MAX(uint32_t(HAL_UART_MIN_RX_SIZE), b / (40U * 10U));
+    uint32_t min_tx = HAL_UART_MIN_TX_SIZE;
+#if HAL_MEM_CLASS >= HAL_MEM_CLASS_500
+    min_rx *= 2U;
+    min_tx *= 2U;
+#endif
+    rxSpace = uint16_t(MAX(uint32_t(rxSpace), min_rx));
+    txSpace = uint16_t(MAX(uint32_t(txSpace), min_tx));
 
     if (_readbuf == nullptr) {
         _readbuf = new ByteBuffer(rxSpace);
@@ -774,9 +787,6 @@ void PIORXDriver::_begin(uint32_t b, uint16_t rxSpace, uint16_t txSpace)
         }
     }
 
-    if (txSpace == 0) {
-        txSpace = PIO_UART_TX_BUF;
-    }
     if (_writebuf == nullptr) {
         _writebuf = new ByteBuffer(txSpace);
         if (!_writebuf) {
