@@ -8,6 +8,22 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 
 ## Open work
 
+- Release alpha2 again from this branch. Its code is that of the
+  release at `7239862e92` (2026-12-08, below), on the PRs' commits as
+  folded that evening; whether it replaces `rp2350-alpha2` or takes a new
+  tag is not decided. `ArduPilot-4.8-rp2350` moves to it.
+- Upstream's "weekly signing security" workflow, new in the 2026-11-27
+  master, is enabled on this repository: run `disable_upstream_ci.sh`.
+- Issue #3 (alpha1, RPI_UAVFC): with a companion computer on SERIAL3, a
+  PIO UART, at 115200-921600 baud, periodic MAVLink streams stop for
+  good once a ground station downloads the parameters, while replies and
+  heartbeats still pass; USB and SERIAL1 keep streaming. Not reproduced;
+  alpha2's UART changes have not been tried against it.
+- Issue #4 (alpha1, RPI_UAVFC R3): the receiver and GPS lose 5 V as soon
+  as a battery is connected, though Betaflight powers them. The reporter
+  suspects the R3 board's ideal diode and is to try a production board on
+  2026-12-10. The issue also asks whether hwdef's `BEC_5V_EN` and
+  `BEC_9V_EN` are the right way round, as Betaflight has them swapped.
 - #35358: tridge requested changes on 2026-12-08: the helper into
   AP_Math with a unit test, as `calculate_sinf_cosf_fast()`. The plan
   (`../ardupilot-pr-analysis/35358/`) builds it on `sincosf()`, with an
@@ -40,10 +56,10 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 - Parameter download over USB takes 81-83 s on the Pico 2, about 15
   parameters a second. Not investigated.
 - RPI_UAVFC's servo outputs 5-10 and the buzzer's hand-over of its PWM
-  slice have run only on the bench (2026-11-26 below). The release notes
-  for the next alpha must say the LED output moved from 5 to 8: a board
-  that stored `SERVO5_FUNCTION` 120 keeps it, and GP1 then carries the
-  LED signal until it is set to 0. The flight wing's powered bench found
+  slice have run only on the bench (2026-11-26 below). alpha2's release
+  notes say the LED output moved from 5 to 8: a board that stored
+  `SERVO5_FUNCTION` 120 keeps it, and GP1 then carries the LED signal
+  until it is set to 0. The flight wing's powered bench found
   its ESC lead on the LED connector (2026-11-27, later), and the flight
   quad still stores `SERVO5_FUNCTION` 120 (2026-12-08, below).
 - OneShot and output 8 at function 0 flew on the wing on 2026-12-05
@@ -87,12 +103,6 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 - When #35550 merges, move the local SRAM registry entry for
   `EKF3_predict_covariance` into #32995; if #35513 merges, likewise the
   local hwdef commit that turns flash images on.
-- The ChibiOS pin `91406f4906` is held on fossuav/ChibiOS by its
-  `rp2350-alpha2` branch, so clones and CI fetch it, but
-  `build_release.sh` wants it at `rp2350-releases`' head or a tag. It does
-  not descend from `7e50cd016f`, so when alpha2 is released, tag
-  `7e50cd016f` there as `rp2350-alpha1` before moving `rp2350-releases` to
-  the new pin.
 - Log 8 of 2026-11-07 dropped 0.3 s of logging on the ground after
   disarm, which no log on `1f8685e9` did. Logs 9, 18 and 19 were clean,
   but log 25 of 2026-12-08 dropped 141 messages, 0.15 s, on the ground
@@ -122,13 +132,11 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   per-core form, which #32995's per-core measurement needs. It also
   changes STM32 output, so it could not go into #32995's STM32-neutral
   commits.
-- Take #34474's current head. The branch carries its first version, without
-  the timeout that closes an FTP session whose reply cannot be sent.
 - Mission Planner loads an `.apj` only through the bootloaders rebuilt on
   2026-12-07 (below). A board on the October bootloader takes this
   firmware once by `uploader.py`, or the bootloader by BOOTSEL and the
   UF2; after that, Mission Planner's Bootloader Update installs the new
-  bootloader from the firmware. The release notes must say so.
+  bootloader from the firmware. alpha2's release notes say so.
   QGroundControl is untried.
 - The rebuilt bootloaders carry the ChibiOS changes since 2026-10-28.
   RPI_UAVFC has run its new one through boot, erase, program and verify,
@@ -186,10 +194,33 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   with no byte dropped on the PIO UART, while the transmitter was being
   handled. The others were not investigated.
 
+## 2026-12-08, night - checks before releasing alpha2 again
+
+The branch at `c9d60cbc39` differs from the release's `7239862e92` only
+in `README.md` and this file, so the firmware it builds has the
+release's code. Against the PRs' heads on GitHub:
+
+- #32995's `741d943b00` is an ancestor of the branch.
+- Every commit of the other 20 PRs has an identical patch on the branch
+  (`git patch-id --stable`), except where the README says why: #34477's
+  ChibiOS pin, #35395's rate thread, #34474's first version, #34478 and
+  #35513's two image commits, which differ in context only.
+- The ChibiOS pin is #113's head `ed1d9582b3` plus #115, patch for patch.
+  It is `rp2350-releases`' head on fossuav/ChibiOS, `7e50cd016f` is tagged
+  `rp2350-alpha1` there, and a fetch by SHA from ArduPilot/ChibiOS gets
+  it.
+- #34497 merged on 2026-11-11 and comes from master; the README now says
+  so.
+
+Releases keep `RPLD` and the PC sampler commits, which the flight card
+had said to drop: `RPLD` in a log sent with a report shows how busy each
+core was, and the sampler is off unless a build adds
+`flight-profile.hwdef`.
+
 ## 2026-12-08, evening - #32995 and #35410 folded, alpha2 rebuilt on them
 
-Before alpha2 is published, the late commits on two of its PRs went into
-the commits they amend. Log 25 flew this branch: `abf668fd` is
+After alpha2 was released (below), the late commits on two of its PRs
+went into the commits they amend. Log 25 flew this branch: `abf668fd` is
 `origin/alpha2-auto-acro`, alpha2 at `7239862e92` with ten AutoAcro
 commits, so its CRSF on PIOUART0 is the check the 2026-12-07 review-fix
 entry asked for.
@@ -295,6 +326,15 @@ Also:
   2026-12-05: a second flight of `bd5a581d84`.
 
 Measurements in `../ardupilot-pr-analysis/32995/bench-2026-12-08.md`.
+
+## 2026-12-08, morning - alpha2 released
+
+`rp2350-alpha2` was published at 10:18 UTC from `7239862e92`, the commit
+below, and `ArduPilot-4.8-rp2350` moved to it. It has Copter for
+RPI_UAVFC and Pico2 and Plane for RPI_UAVFC, with the bootloaders,
+`uploader.py` and `SHA256SUMS`; the firmware reports `7239862e`. Its
+notes give the changes since alpha1, and tell users to install the new
+bootloader first and to set `SERVO5_FUNCTION` 0 if it still reads 120.
 
 ## 2026-12-08 - alpha2 on #32995 at 15126265c8, Lua in SRAM and fewer collections
 
