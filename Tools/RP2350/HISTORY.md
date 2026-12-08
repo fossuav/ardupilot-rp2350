@@ -8,9 +8,8 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 
 ## Open work
 
-- alpha3 carries #32995 at `53f8dcbe51`, the PR's head `0e6811c699`
-  and two PIO UART commits not yet pushed to it (2026-12-08, night,
-  below). Push them; they stay separate until a flight has run them.
+- alpha3 carries #32995's head `53f8dcbe51` (2026-12-08, night, below).
+  Its two PIO UART commits stay separate until a flight has run them.
   Fold the two docs commits before them into the commits they amend at
   the PR's next squash.
 - Issue #3 (alpha1, RPI_UAVFC): with a companion computer on SERIAL3, a
@@ -229,6 +228,9 @@ commits. alpha2 is unchanged.
 
 RPI_UAVFC Copter builds with no warnings at each. Neither has run on a
 board, and neither accounts for issue #3's streams stopping (open work).
+
+Both were then pushed to #32995 as a fast-forward, `0e6811c699..53f8dcbe51`,
+so the PR is 108 commits. Its description gives the count and lists them.
 
 ## 2026-12-08, night - 200 MHz verified by Raspberry Pi
 
