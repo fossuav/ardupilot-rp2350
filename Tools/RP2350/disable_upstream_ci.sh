@@ -26,6 +26,10 @@ while read -r id path; do
     if [[ "$path" =~ $KEEP ]]; then
         continue
     fi
+    # GitHub's own workflows, such as Dependabot Updates, refuse a disable
+    if [[ "$path" == dynamic/* ]]; then
+        continue
+    fi
     echo "disable $path"
     if [ $dry -eq 0 ]; then
         gh workflow disable "$id" --repo "$REPO"
