@@ -150,7 +150,7 @@ The bootloaders are prebuilt in `Tools/bootloaders/`, and the firmware build emb
 
 ## What Is Included
 
-The branch is ArduPilot master as of 2026-11-27 with the RP2350 port and the fixes below on top. All of them are open pull requests to ArduPilot except the entries marked local, each of which says where it is headed. Releases are built by `Tools/RP2350/build_release.sh`; [Tools/RP2350/README.md](Tools/RP2350/README.md) describes how the branch and its releases are kept.
+The branch is ArduPilot master as of 2026-11-27 with the RP2350 port and the fixes below on top. All of them are open pull requests to ArduPilot except the entries marked merged, which the branch has from master, and those marked local, each of which says where it is headed. Releases are built by `Tools/RP2350/build_release.sh`; [Tools/RP2350/README.md](Tools/RP2350/README.md) describes how the branch and its releases are kept.
 
 ### The port
 
@@ -195,10 +195,10 @@ The branch is ArduPilot master as of 2026-11-27 with the RP2350 port and the fix
 ### Ground station and OSD
 
 - Wake the MAVLink FTP Worker When a Request Is Queued ([#34474](https://github.com/ArduPilot/ardupilot/pull/34474)) - the branch carries the first version: the timeout the PR has since added duplicates master's own bounded wait for room on the link (`4a2081a7c8`), and on this base the PR's head comes to the same change
-- No Hole in the OSD Backend List ([#34497](https://github.com/ArduPilot/ardupilot/pull/34497))
+- No Hole in the OSD Backend List ([#34497](https://github.com/ArduPilot/ardupilot/pull/34497)) - merged on 2026-11-11
 - Count Unallocated Core Memory in @SYS/memory.txt ([#34530](https://github.com/ArduPilot/ardupilot/pull/34530))
 - Load measurement that keeps running while `@SYS/threads.txt` is read - local, the per-core form of the fix in [#33366](https://github.com/ArduPilot/ardupilot/pull/33366), carried until that PR merges
-- Each core's load and the flash cache's hit rate, logged once a second as `RPLD` - local, for flight testing, not headed upstream. A profiling build can also turn on the PC sampler (`Tools/RP2350/flight-test/flight-profile.hwdef`)
+- Each core's load and the flash cache's hit rate, logged once a second as `RPLD` - local, not headed upstream. Releases keep it, so a log sent with a report shows how busy each core was. A profiling build can also turn on the PC sampler (`Tools/RP2350/flight-test/flight-profile.hwdef`)
 
 ## Known Limitations
 
