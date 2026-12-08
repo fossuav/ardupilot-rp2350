@@ -199,10 +199,10 @@ READMEs and `rp2350/DEVELOPMENT.md`.
 ## 2026-12-08, night - alpha2 released again at fdcd9634b7
 
 `rp2350-alpha2` was deleted and published again at 17:54 UTC from
-`fdcd9634b7`, with the same title and asset names. Its notes give the
-new commit, say that it replaces the morning's build with the same
-code, and add the 2026-12-08 flight. Its firmware reports `fdcd9634`. Each `.bin` differs from
-the morning's in 18 bytes, all of them the commit hash in the version
+`fdcd9634b7`, with the same title and asset names. Its notes were then
+cut from 975 words to 422, alpha1's length, and say the morning's build
+has the same code. Its firmware reports `fdcd9634`. Each `.bin` differs
+from the morning's in 18 bytes, all of them the commit hash in the version
 string and its numeric copy; the bootloaders and `uploader.py` are
 byte-identical. All 20 downloaded assets match `SHA256SUMS`.
 
