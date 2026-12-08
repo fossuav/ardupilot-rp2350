@@ -204,7 +204,6 @@ The branch is ArduPilot master as of 2026-11-27 with the RP2350 port and the fix
 
 These are the ones that matter when flying. The full list of open work is in the [developer notes](libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md#known-issues-and-open-work).
 
-- The RP2350 runs at 200 MHz, 1.33 times its 150 MHz datasheet rating, with its flash at 100 MHz in continuous read. RPI_UAVFC has flown that way since 2026-11-07, on Copter and Plane. A Pico 2 has run it with the current flash read timing on the bench, and Laurel only with the earlier timing.
 - If the board has been powered for more than about an hour, reboot it before you fly. The 71.6 minute wrap of the microsecond clock has not yet been soak-tested through arming and disarming.
 - After flashing over SWD, power-cycle the board: the second core sometimes fails to start after a debugger has been attached.
 - DShot600 is the only DShot rate flown. DShot150 and DShot300, plain and bidirectional, have run on the bench, though AM32 ESCs did not answer bidirectional DShot150 where BLHeli_32 ESCs did. DShot1200 is not supported. CAN and serial ESC telemetry are not available on these boards; use bidirectional DShot for RPM.
