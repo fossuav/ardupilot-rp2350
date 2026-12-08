@@ -8,20 +8,34 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 
 ## Open work
 
-- alpha2 carries #32995 at `741d943b00`; the PR's head `0e6811c699` adds
-  two docs commits on Raspberry Pi's verification of 200 MHz (2026-12-08,
-  night, below). Take them at the next refresh, and fold them into the
-  commits they amend at the PR's next squash.
+- alpha3 carries #32995 at `53f8dcbe51`, the PR's head `0e6811c699`
+  and two PIO UART commits not yet pushed to it (2026-12-08, night,
+  below). Push them; they stay separate until a flight has run them.
+  Fold the two docs commits before them into the commits they amend at
+  the PR's next squash.
 - Issue #3 (alpha1, RPI_UAVFC): with a companion computer on SERIAL3, a
   PIO UART, at 115200-921600 baud, periodic MAVLink streams stop for
   good once a ground station downloads the parameters, while replies and
-  heartbeats still pass; USB and SERIAL1 keep streaming. Not reproduced;
-  alpha2's UART changes have not been tried against it.
+  heartbeats still pass; USB and SERIAL1 keep streaming. alpha3's buffer
+  fix (below) explains the stall at 921600 and the failed MAVFTP, not
+  the streams. Everything still seen bypasses the stream queue, which
+  suggests it is stuck behind a message that never sends, but no
+  streamed message is too big for 255 bytes. Reproduce it on the bench
+  with J3 wired to the Debug Probe's UART (COM10).
+- A PIO UART returns 0 from `get_baud_rate()`, and takes `begin(0)` as
+  57600 baud where UARTDriver keeps the rate. Lua's `port:begin()` with
+  no baud rate and CRSF's telemetry and handshake checks read these.
+  Found 2026-12-08, not fixed.
 - Issue #4 (alpha1, RPI_UAVFC R3): the receiver and GPS lose 5 V as soon
   as a battery is connected, though Betaflight powers them. The reporter
   suspects the R3 board's ideal diode and is to try a production board on
-  2026-12-10. The issue also asks whether hwdef's `BEC_5V_EN` and
-  `BEC_9V_EN` are the right way round, as Betaflight has them swapped.
+  2026-12-10. On the COM15 board over SWD, GPIO18 and GPIO19 are SIO
+  outputs driven high with their pads reading high, and Betaflight drives
+  both high too, so the firmware is not the cause, whichever is which.
+  Which is which is still open: Betaflight swapped theirs to GPIO19 for
+  5 V on 2026-10-01 (betaflight/config#1202), where our hwdef has
+  GPIO18. Meter the VID connector's 9 V while toggling `RELAY3` with a
+  battery in.
 - #35358: tridge requested changes on 2026-12-08: the helper into
   AP_Math with a unit test, as `calculate_sinf_cosf_fast()`. The plan
   (`../ardupilot-pr-analysis/35358/`) builds it on `sincosf()`, with an
@@ -191,6 +205,30 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   the receiver: its bytes fell and its link quality restarted from 0,
   with no byte dropped on the PIO UART, while the transmitter was being
   handled. The others were not investigated.
+
+## 2026-12-08, night - alpha3 started, with PIO UART buffers
+
+`ArduPilot-4.8-rp2350-alpha3`, for the next release, is alpha2's 90
+commits above #32995 cherry-picked onto `53f8dcbe51`. That is #32995's
+head `0e6811c699`, with the two docs commits alpha2 lacked, plus two
+commits from looking at issue #3, not yet on the PR. Every commit
+applied cleanly, and alpha3's tree is alpha2's plus exactly those four
+commits. alpha2 is unchanged.
+
+- `018a24cb5b` gives a PIO UART the buffer floors UARTDriver gives a
+  hardware UART. A PIO UART used the 128 and 256 bytes MAVLink asks
+  for, so no 266-byte MAVFTP reply ever fitted, and at 921600 baud the
+  receive ring held 1.4 ms of data. At RPI_UAVFC's memory class the
+  floors are 1 KB each way, receive more above 204800 baud, which costs
+  2-3 KB of heap for each PIO UART in use: SERIAL3 with CRSF by default
+  on RPI_UAVFC, and SERIAL4's MAVLink on Laurel. MatekH743 Copter built
+  with `--consistent-builds` is byte-identical before and after.
+- `53f8dcbe51` reports baud/10 from `bw_in_bytes_per_second()` in place
+  of the base class's 5760, which paced MAVFTP bursts 16 times slower
+  than a 921600 link needed.
+
+RPI_UAVFC Copter builds with no warnings at each. Neither has run on a
+board, and neither accounts for issue #3's streams stopping (open work).
 
 ## 2026-12-08, night - 200 MHz verified by Raspberry Pi
 
