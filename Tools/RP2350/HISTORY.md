@@ -8,6 +8,13 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 
 ## Open work
 
+- #35358: tridge requested changes on 2026-12-08: the helper into
+  AP_Math with a unit test, as `calculate_sinf_cosf_fast()`. The plan
+  (`../ardupilot-pr-analysis/35358/`) builds it on `sincosf()`, with an
+  RP2350 version of its own. alpha2 carries `bd5a581d84`, flown on
+  2026-12-05 and in log 25 of 2026-12-08. When the PR's head changes,
+  take it, and move the local commit "AP_HAL_ChibiOS: place the notch's
+  sine and cosine in SRAM on RP2350" to the new function's name.
 - All four ESCs reported a burst of telemetry errors 0.8 s after arming
   in log 25 of 2026-12-08, with the motors still stopped in the arming
   delay: 3.8-6.8%, decaying to 0 before takeoff. Log 18 of 2026-12-05,
@@ -284,6 +291,8 @@ Also:
   port.
 - The quad still stores `SERVO5_FUNCTION` 120, so GP1 carries the LED
   signal.
+- #35358's notch took the motor bands down 26-42 dB above 150 Hz, as on
+  2026-12-05: a second flight of `bd5a581d84`.
 
 Measurements in `../ardupilot-pr-analysis/32995/bench-2026-12-08.md`.
 
