@@ -166,4 +166,6 @@ Log: `____` Pack: `____` Start/end V: `____ / ____`
   files, and this card's notes.
 - Restore the quad: `SCR_ENABLE` 0, `SCR_DEBUG_OPTS` 0, `SERVO8_FUNCTION`
   as found, remove `LED_roll_cycle.lua`.
-- Drop the flight-test commits from the branch before a release.
+- Releases keep the flight-test commits: `RPLD` in a log sent with a
+  report shows how busy each core was. The PC sampler is off unless a
+  build adds `flight-profile.hwdef`.
