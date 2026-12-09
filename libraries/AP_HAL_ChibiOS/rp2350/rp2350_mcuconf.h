@@ -98,10 +98,10 @@
 #ifndef RP_QMI_RXDELAY
 #define RP_QMI_RXDELAY                      3
 #endif
-// system clocks: 3 is 15 ns at 200 MHz, against the W25Q32JV's 10 ns /CS
-// deselect time between reads (tSHSL1). The bootrom leaves 7 (35 ns).
-#ifndef RP_QMI_MIN_DESELECT
-#define RP_QMI_MIN_DESELECT                 3
+// 15 ns, 3 clocks at 200 MHz, against the W25Q32JV's 10 ns /CS deselect
+// time between reads (tSHSL1). The bootrom leaves 7 clocks (35 ns).
+#ifndef RP_QMI_MIN_DESELECT_NS
+#define RP_QMI_MIN_DESELECT_NS              15
 #endif
 /*
  * Continuous read: mode byte 0xA0 (M5-4 = 10) leaves the flash expecting the
@@ -110,13 +110,21 @@
  * longer does, so the port checks the flash reads back correctly and keeps
  * the ordinary format if not.
  */
-#ifndef RP_QMI_CONT_READ_MODE
-#define RP_QMI_CONT_READ_MODE               0xA0
+#ifndef RP_QMI_USE_CONTINUOUS_READ
+#define RP_QMI_USE_CONTINUOUS_READ          TRUE
+#endif
+#ifndef RP_QMI_CONTINUOUS_READ_MODE
+#define RP_QMI_CONTINUOUS_READ_MODE         0xA0
 #endif
 
 // bounds-check flash programming and block erases against the board's part
 #ifndef RP_FLASH_SIZE
 #define RP_FLASH_SIZE                       (BOARD_FLASH_SIZE * 1024U)
+#endif
+// board_rp2350.c's rpEflBeforeXipOff()/rpEflAfterXipOn() park core1 in SRAM
+// around flash writes, so ChibiOS's built-in lockout stays out
+#ifndef RP_EFL_XIP_SAFETY
+#define RP_EFL_XIP_SAFETY                   RP_EFL_XIP_SAFETY_NONE
 #endif
 
 // the USB CDC console and MAVLink link

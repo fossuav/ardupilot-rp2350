@@ -547,7 +547,9 @@ itself is in flash, which is safe: XIP is on when core1 enters it and back on
 before core1 is released. With compare-and-swap on both sides, a timeout can
 neither strand core1 parked nor let a write run while core1 fetches from
 flash. Until `c1_xip_lock_ready` is set the hook does not park, which relies
-on nothing writing flash that early.
+on nothing writing flash that early. ChibiOS has a lockout of its own,
+`RP_EFL_XIP_SAFETY_LOCKOUT`; `rp2350_mcuconf.h` selects
+`RP_EFL_XIP_SAFETY_NONE`, the setting for application hooks such as these.
 
 Storage must stay on core0, because only core0 can park the other core. A
 write from core1 would ring core0's doorbell, which core0 never enables, so it
@@ -671,15 +673,17 @@ going lower.
   at CLKDIV there, and the board's value once PLL_SYS clocks the core. A
   board with RXDELAY above CLKDIV therefore also needs RXDELAY equal to
   CLKDIV inside its window at the full clock.
-- `RP_QMI_MIN_DESELECT` sets how many system clocks chip select stays high
-  between reads; the bootrom leaves 7. All three boards set 3 (15 ns at
-  200 MHz), against the W25Q32JV's 10 ns; the Pico 2's W25Q32RV figure is
-  not checked.
-- `RP_QMI_CONT_READ_MODE` puts the flash in continuous read with that mode
-  byte (0xA0 on Winbond parts): the flash then takes each read without the
-  8-clock command. `hal_lld_init()` switches before core1 starts, checks
-  that two words read back unchanged and keeps the bootrom's format if not;
-  `rp_qmi_cont_read_active` says which. The EFL driver enters it again after
+- `RP_QMI_MIN_DESELECT_NS` sets how long chip select stays high between
+  reads; the bootrom leaves 7 system clocks. All three boards set 15 ns, 3
+  clocks at 200 MHz, against the W25Q32JV's 10 ns; the Pico 2's W25Q32RV
+  figure is not checked.
+- `RP_QMI_USE_CONTINUOUS_READ` with `RP_QMI_CONTINUOUS_READ_MODE` puts the
+  flash in continuous read with that mode byte (0xA0 on Winbond parts): the
+  flash then takes each read without the 8-clock command. `hal_lld_init()`
+  switches before core1 starts, checks that two words read back unchanged
+  and keeps the bootrom's format if not; `rp_qmi_is_continuous()` says
+  which. These three are ChibiOS trunk's, from chibios-upstream #581. The
+  EFL driver enters it again after
   every erase, program or ID read, which take the flash out of it. Revision G
   of the W25Q32JV datasheet documents continuous read and revision I no
   longer does, hence the check. On RPI_UAVFC, armed on the bench, the two
