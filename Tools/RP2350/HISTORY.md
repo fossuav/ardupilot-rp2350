@@ -13,13 +13,21 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   until a flight has run them. Fold the two docs commits and the three
   new ones into the commits they amend at the PR's next squash; the pin
   commit `6ca0cb55c9` then needs its setting names updated.
-- Reply to #113's AI review: the refresh answers its USB, I2C, DMA and
-  RP2040 points, its description now has the right commits, and the
-  native-build link gaps are in two ArduPilot-only commits.
-- Upstream: close ChibiOS/ChibiOS #78-#84 on the read-only mirror,
-  naming the trunk commits that ported each, and open three PRs on
-  chibios-upstream: SPI receive-overrun detection, a flash hook that
-  can refuse, and boot-time regulator and flash timing with RXDELAY.
+- Three PRs are open on chibios-upstream (2026-12-09): #792, the EFL
+  XIP hook able to refuse; #793, boot-time core voltage and flash timing
+  with RXDELAY (`RP_VREG_MV`, `RP_QMI_CLKDIV`, `RP_QMI_RXDELAY`; a boot
+  clock above 150 MHz then needs `RP_ALLOW_OVERCLOCK`); #794, the SPI
+  receive-overrun interrupt. As each merges, take trunk's form into
+  #113's backport and drop the matching ArduPilot-only commit; #793 also
+  moves ArduPilot from `RP_VREG_VSEL` to `RP_VREG_MV` and
+  `RP_ALLOW_OVERCLOCK`. ChibiOS/ChibiOS #78-#84 on the read-only mirror
+  are closed, each naming what trunk ported, and #113's AI review has a
+  reply.
+- #794 found that an overrun on the RP SSP drops the frame, so the RX
+  DMA stays one short and the transfer hangs rather than completing.
+  ArduPilot's fork counts overruns only at completion, so its counter
+  would rarely see one; a starved RX DMA shows as an SPI timeout
+  instead. From the documented behaviour, not seen on hardware.
 - Fly the refresh: the bench did not cover the PIO UARTs, DShot, PWM,
   the analog OSD, the battery ADC or arming. COM15 runs it now; its
   Simulation-on-Hardware firmware and parameters are backed up in
