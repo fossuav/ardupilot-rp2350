@@ -8,10 +8,26 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 
 ## Open work
 
-- alpha3 carries #32995's head `53f8dcbe51` (2026-12-08, night, below).
-  Its two PIO UART commits stay separate until a flight has run them.
-  Fold the two docs commits before them into the commits they amend at
-  the PR's next squash.
+- alpha3 carries #32995 at `9772b94b01`: the PR's head `53f8dcbe51` and
+  three commits for the refreshed ChibiOS backport, not yet pushed
+  (2026-12-09, ChibiOS, below). Its two PIO UART commits stay separate
+  until a flight has run them. Fold the two docs commits and the three
+  new ones into the commits they amend at the PR's next squash; the pin
+  commit `6ca0cb55c9` then needs its setting names updated.
+- Publish the refresh, in this order: force-push #113 (`rp2350-refresh`,
+  `2a90d448f4`) over `andyp1per/ChibiOS` `rp2350-clean-v7`; tag the old
+  pin `91406f4906` `rp2350-alpha2` on fossuav/ChibiOS, then move
+  `rp2350-releases` to `b53c84c28`, which does not descend from it; push
+  #32995's three commits; force-push alpha3. Then reply to #113's AI
+  review.
+- Upstream: close ChibiOS/ChibiOS #78-#84 on the read-only mirror,
+  naming the trunk commits that ported each, and open three PRs on
+  chibios-upstream: SPI receive-overrun detection, a flash hook that
+  can refuse, and boot-time regulator and flash timing with RXDELAY.
+- Fly the refresh: the bench did not cover the PIO UARTs, DShot, PWM,
+  the analog OSD, the battery ADC or arming. COM15 runs it now; its
+  Simulation-on-Hardware firmware and parameters are backed up in
+  `../ardupilot-pr-analysis/32995/data/com15-backup/2026-12-09-before-refresh/`.
 - Issue #3 (alpha1, RPI_UAVFC): with a companion computer on SERIAL3, a
   PIO UART, at 115200-921600 baud, periodic MAVLink streams stop for
   good once a ground station downloads the parameters, while replies and
@@ -210,6 +226,83 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   the receiver: its bytes fell and its link quality restarted from 0,
   with no byte dropped on the PIO UART, while the transmitter was being
   handled. The others were not investigated.
+
+## 2026-12-09, ChibiOS - the backport refreshed to trunk, alpha3 rebuilt on it
+
+The AI review of ArduPilot/ChibiOS#113 asked for changes:
+
+- an RP2040 build break: `TIMER` became `TIMER0`;
+- a wrong USB OUT endpoint status;
+- I2C without repeated START or NACK reporting;
+- a cross-core DMA race;
+- two native-build link gaps;
+- minor PIO and MPU points.
+
+#113's first commit is a backport of chibios-upstream trunk, so fixes
+trunk has belong in it, in trunk's form. Andy's ChibiOS/ChibiOS PRs
+#78-#84 sit unmerged on that repository, a read-only SVN mirror, but Eric
+Molitor ported most of them into trunk, some reworked.
+
+The backport now takes trunk at `9b5f6ff3c` (2026-12-07) for the RP HAL,
+device headers, boards and startup files, with ArduPilot's RT 7.0.6
+adaptations merged three-way from each file's own trunk ancestor. That
+covers the review's USB, I2C and DMA points.
+
+The ARMv8-M-ML-ALT port stays on its March base (`61d8fe62e3`) with
+trunk's single-core gating (`ceba3d7f3`): trunk's later port needs RT 8,
+which has no `PORT_SETUP_CONTEXT`. Trunk's #781 (FPCA) and #782 (BASEPRI
+order) fix cases ArduPilot does not reach and stay out.
+
+Ten of #113's commits went for trunk's versions:
+- DMA release and vector priority;
+- the SPI dummy TX word;
+- QFN-80 ADC mapping and UART FIFO init (already in the old snapshot);
+- ADC pad isolation and PAL output drive;
+- the PWM divider;
+- single-core builds;
+- the boot flash continuous read (trunk's #581, with renamed settings).
+
+The USB single-buffer workaround went too (below).
+
+Nine stay ArduPilot-only:
+- VREG and QMI before the PLL, with RXDELAY, rebuilt on #581's names;
+- the per-core idle loops;
+- the XIP-safe metadata;
+- the early ramtext copy;
+- the RT state re-read;
+- the refusing XIP hook, which now also returns `FLASH_ERROR_HW_FAILURE`
+  from the unique-ID read;
+- SPI DMA recovery, which now replaces a halt trunk added;
+- the SPI abort and overrun detection.
+
+#113 is local branch `rp2350-refresh` (`2a90d448f4`, 10 commits) in
+`../chibios-rp2350-refresh`. The alpha pin, plus #115, is
+`rp2350-refresh-alpha` (`b53c84c28`). Each fold left the tree
+byte-identical. No ChibiOS file outside the RP port changes.
+
+#32995 gains three commits on `53f8dcbe51`, locally on
+`pr32995-chibios-refresh`:
+- a Pico 2 `IOPORT2` guard;
+- trunk's flash setting names, with `RP_EFL_XIP_SAFETY_NONE`;
+- the pin.
+
+Each builds, and MatekH743 Copter with `--consistent-builds` is
+byte-identical before and after. alpha3 was rebuilt by cherry-pick on
+them as `alpha3-refresh`, with its microSD pin commit moved to `b53c84c28`.
+It differs from alpha3 only by those three commits and the pin.
+RPI_UAVFC Copter and Plane, Pico2 and Laurel build with no warnings.
+
+On COM15 (alpha3 with the refresh):
+
+| Check | Result |
+|---|---|
+| Boot | IMU fast sampling, load 18% |
+| Baro on I2C | present and healthy |
+| microSD | 148 logs listed |
+| Parameter save to flash | 2 -> 3 -> 2, acknowledged |
+| USB, trunk's double-buffered IN | 4.7 MB log twice: 52,453 packets at 148 KB/s, no CRC error, same SHA-256 |
+| QMI over SWD | CLKDIV 2, RXDELAY 3, MIN_DESELECT 3, continuous read (`0xEB` / `0xA0`) |
+| Cores | both running, each in its own SRAM idle loop |
 
 ## 2026-12-09 - the quad's GPS swamped by its ELRS receiver
 
