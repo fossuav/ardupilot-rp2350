@@ -8,18 +8,14 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 
 ## Open work
 
-- alpha3 carries #32995 at `9772b94b01`: the PR's head `53f8dcbe51` and
-  three commits for the refreshed ChibiOS backport, not yet pushed
-  (2026-12-09, ChibiOS, below). Its two PIO UART commits stay separate
+- alpha3 carries #32995's head `9772b94b01`, with the refreshed ChibiOS
+  backport (2026-12-09, ChibiOS, below). Its two PIO UART commits stay separate
   until a flight has run them. Fold the two docs commits and the three
   new ones into the commits they amend at the PR's next squash; the pin
   commit `6ca0cb55c9` then needs its setting names updated.
-- Publish the refresh, in this order: force-push #113 (`rp2350-refresh`,
-  `2a90d448f4`) over `andyp1per/ChibiOS` `rp2350-clean-v7`; tag the old
-  pin `91406f4906` `rp2350-alpha2` on fossuav/ChibiOS, then move
-  `rp2350-releases` to `b53c84c28`, which does not descend from it; push
-  #32995's three commits; force-push alpha3. Then reply to #113's AI
-  review.
+- Reply to #113's AI review: the refresh answers its USB, I2C, DMA and
+  RP2040 points, its description now has the right commits, and the
+  native-build link gaps are in two ArduPilot-only commits.
 - Upstream: close ChibiOS/ChibiOS #78-#84 on the read-only mirror,
   naming the trunk commits that ported each, and open three PRs on
   chibios-upstream: SPI receive-overrun detection, a flash hook that
@@ -303,6 +299,12 @@ On COM15 (alpha3 with the refresh):
 | USB, trunk's double-buffered IN | 4.7 MB log twice: 52,453 packets at 148 KB/s, no CRC error, same SHA-256 |
 | QMI over SWD | CLKDIV 2, RXDELAY 3, MIN_DESELECT 3, continuous read (`0xEB` / `0xA0`) |
 | Cores | both running, each in its own SRAM idle loop |
+
+Published the same day: #113's branch force-pushed to `2a90d448f4` (10
+commits) with its description rewritten; the old pin tagged `rp2350-alpha2`
+on fossuav/ChibiOS and `rp2350-releases` moved to `b53c84c28`; #32995
+fast-forwarded to `9772b94b01` (111 commits), its description updated;
+alpha3 force-pushed as `b53bed7b43`.
 
 ## 2026-12-09 - the quad's GPS swamped by its ELRS receiver
 
