@@ -230,7 +230,10 @@ void PIORXDriver::_configure_gpio(uint8_t pin, bool is_output)
     if (pin < 32U) {
         palSetPadMode(IOPORT1, pin, mode);
     } else {
+#if RP_GPIO_NUM_LINES > 32U
+        // ChibiOS defines IOPORT2 only on the RP2350B, the part with GPIO 32-47
         palSetPadMode(IOPORT2, pin - 32U, mode);
+#endif
     }
 
 // Keep GPIO direction sane even when routed to PIO function.
