@@ -100,12 +100,15 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   parameters, and its first run took 3.4 s, where the bench took 19.9 s
   to load a script adding 52 without #35552. #35553 has run only on
   the bench.
-- The quad's GPS reception varies from flight to flight, 6-12 satellites
-  median in flight on the same hardware. On 2026-12-05 the receiver's
-  speed accuracy gave two EKF velocity failsafes in hard Acro, where
-  they do nothing; in Loiter or Auto, `FS_EKF_ACTION` 2 would have
-  switched to Alt Hold. On 2026-12-08 its altitude drifted up to about
-  30 m in flight while it reported 2-4 m vertical accuracy (below).
+- The quad's GPS is swamped by its ELRS receiver's telemetry, whose
+  antenna is an inch from it (2026-12-09, below). That explains its
+  reception varying from flight to flight, 6-12 satellites median in
+  flight. It also explains the speed accuracy behind every "GPS Glitch",
+  including two EKF velocity failsafes in hard Acro on 2026-12-05 (in
+  Loiter or Auto, `FS_EKF_ACTION` 2 would have switched to Alt Hold), and
+  the 30 m height drift of 2026-12-08. Move the antenna away from the GPS
+  or lower the telemetry ratio, then repeat the transmitter on/off test:
+  `UBX2` magI/magQ should stay near 130-145 with the link up.
 - RXDELAY 3 has flown on RPI_UAVFC (2026-12-05, flights, below). On a
   Pico 2 it has run on the bench only (2026-12-05, evening): thirteen
   boots and a byte-for-byte read-back of the app. Laurel has not run it.
@@ -204,6 +207,46 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   the receiver: its bytes fell and its link quality restarted from 0,
   with no byte dropped on the PIO UART, while the transmitter was being
   handled. The others were not investigated.
+
+## 2026-12-09 - the quad's GPS swamped by its ELRS receiver
+
+The quad's ELRS receiver antenna sits about an inch from its u-blox M10.
+The link runs at 333 Hz with telemetry at 170-200 Hz, so the receiver
+transmits on about half its slots. `UBX2`'s magI/magQ, the receiver's
+own measure of its input, is mid-scale on noise alone, since GNSS
+signals arrive below it.
+
+- Log 18 of 2026-12-05 booted with the transmitter off. The level read
+  126-132 and the GPS fixed at 15 s. Then the link came up at 30.5 s,
+  and from 35 s to the end of the log it read at or near 255, the
+  maximum.
+- Logs 16, 17, 19 and 25 had the link up before the GPS started and
+  read 249-255 from the start. Log 16 never fixed in 487 s, log 17 took
+  437 s and had 5 satellites, and log 25 took 689 s.
+- Log 7 of 2026-10-31 had the same link and telemetry rates, read 142,
+  used 15 satellites and fixed at 14 s. Its compass was the QMC5883L,
+  replaced by an IST8310 before 2026-11-23, so the GPS module and
+  perhaps its position changed between the two.
+
+Two logs on the ground on 2026-12-09 confirm it. Log 26 had the
+transmitter off throughout and read 127-146 to the end. In log 27 the
+transmitter was on until a radio failsafe at 87.8 s, then off:
+
+| | Transmitter on, 20-85 s | Transmitter off, 95-135 s |
+|---|---|---|
+| magI/magQ | 183-255 | 136-151 |
+| SAcc | 1.1-1.7 m/s | 0.19-0.31 m/s |
+| HAcc | 2.4 m, flat for a minute | 1.4 m, falling to 0.74 m |
+| VAcc | 3.2 m | 1.8 m, falling to 0.97 m |
+| Satellites | 7 | 7, then 9-10 |
+
+The level fell in the first sample after the failsafe, and the accuracy,
+flat for a minute before it, improved straight after it. Log 27's
+transmitter-off half settled to log 26's figures (HAcc 1.05 m, SAcc 0.3
+m/s). Both logs had few satellites, so compare their halves, not flight
+figures. The scripts are in
+`../ardupilot-pr-analysis/32995/tools/gps_elrs/`; `timeline.py` gives
+the table, run with pymavlink on the `PYTHONPATH`.
 
 ## 2026-12-08, night - alpha3 started, with PIO UART buffers
 
