@@ -106,9 +106,12 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   flight. It also explains the speed accuracy behind every "GPS Glitch",
   including two EKF velocity failsafes in hard Acro on 2026-12-05 (in
   Loiter or Auto, `FS_EKF_ACTION` 2 would have switched to Alt Hold), and
-  the 30 m height drift of 2026-12-08. Move the antenna away from the GPS
-  or lower the telemetry ratio, then repeat the transmitter on/off test:
-  `UBX2` magI/magQ should stay near 130-145 with the link up.
+  the 30 m height drift of 2026-12-08. With the antenna moved onto an arm
+  (log 28) most of it is gone. Whether the rest is the receiver or the
+  session needs the transmitter switched off for a minute with the
+  antenna in its new place. A lower telemetry ratio would cut what is
+  left either way. The level, `UBX2` magI/magQ, reads 130-145 with the
+  transmitter off.
 - RXDELAY 3 has flown on RPI_UAVFC (2026-12-05, flights, below). On a
   Pico 2 it has run on the bench only (2026-12-05, evening): thirteen
   boots and a byte-for-byte read-back of the app. Laurel has not run it.
@@ -247,6 +250,23 @@ m/s). Both logs had few satellites, so compare their halves, not flight
 figures. The scripts are in
 `../ardupilot-pr-analysis/32995/tools/gps_elrs/`; `timeline.py` gives
 the table, run with pymavlink on the `PYTHONPATH`.
+
+Log 28 had the transmitter on throughout, at the same rates, with the
+antenna moved onto an arm. The level read 134-169 and never neared
+saturation, and the GPS fixed at 15 s with 9-11 satellites. Medians,
+all four at HDOP 2.0-2.1:
+
+| | magI/magQ | SAcc | HAcc | Satellites |
+|---|---|---|---|---|
+| Log 26, transmitter off | 132 | 0.33 m/s | 1.13 m | 6 |
+| Log 27, transmitter off | 142 | 0.24 m/s | 0.97 m | 7 |
+| Log 27, transmitter on, antenna near | 231 | 1.29 m/s | 2.41 m | 7 |
+| Log 28, transmitter on, antenna on arm | 151 | 0.39 m/s | 1.49 m | 10 |
+
+Moving the antenna took speed accuracy from 1.29 to 0.39 m/s, close to
+the transmitter-off figures. The level stayed 10-20 above them, though,
+and HAcc held at about 1.5 m where log 27 settled below 1 m, which may
+be interference still getting through or only another session.
 
 ## 2026-12-08, night - alpha3 started, with PIO UART buffers
 
