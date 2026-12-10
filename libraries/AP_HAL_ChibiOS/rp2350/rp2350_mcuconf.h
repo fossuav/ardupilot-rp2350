@@ -75,6 +75,14 @@
 #ifndef RP_VREG_VSEL
 #define RP_VREG_VSEL                        12
 #endif
+// core voltage in mV, set and settled before the PLL switch
+#ifndef RP_VREG_MV
+#define RP_VREG_MV                          1150
+#endif
+// ChibiOS refuses a boot clock above the rated 150 MHz without it
+#ifndef RP_ALLOW_OVERCLOCK
+#define RP_ALLOW_OVERCLOCK                  TRUE
+#endif
 
 /*
  * QMI flash timing, measured on RPI_UAVFC, whose flash is a Winbond W25Q32JV
