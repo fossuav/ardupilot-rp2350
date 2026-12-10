@@ -24,8 +24,9 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   the transfer still ends in an SPI timeout. From the documented
   behaviour, not seen on hardware.
 - Fly the refresh and the new boot sequence: the bench did not cover the
-  PIO UARTs, DShot, PWM, the analog OSD, the battery ADC or arming. COM15
-  runs alpha3 now (2026-12-10); its
+  PIO UARTs, DShot, PWM, the analog OSD, the battery ADC or arming. The
+  flight quad has had `807e52d4` since 2026-12-10, and it boots; not
+  flown yet. COM15 runs alpha3 too; its
   Simulation-on-Hardware firmware and parameters are backed up in
   `../ardupilot-pr-analysis/32995/data/com15-backup/2026-12-09-before-refresh/`.
 - Issue #3 (alpha1, RPI_UAVFC): with a companion computer on SERIAL3, a
