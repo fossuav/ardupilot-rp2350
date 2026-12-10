@@ -8,28 +8,25 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 
 ## Open work
 
-- alpha3 carries #32995's head `9772b94b01`, with the refreshed ChibiOS
-  backport (2026-12-09, ChibiOS, below). Its two PIO UART commits stay separate
-  until a flight has run them. Fold the two docs commits and the three
-  new ones into the commits they amend at the PR's next squash; the pin
-  commit `6ca0cb55c9` then needs its setting names updated.
-- Three PRs are open on chibios-upstream (2026-12-09): #792, the EFL
-  XIP hook able to refuse; #793, boot-time core voltage and flash timing
-  with RXDELAY (`RP_VREG_MV`, `RP_QMI_CLKDIV`, `RP_QMI_RXDELAY`; a boot
-  clock above 150 MHz then needs `RP_ALLOW_OVERCLOCK`); #794, the SPI
-  receive-overrun interrupt. As each merges, take trunk's form into
-  #113's backport and drop the matching ArduPilot-only commit; #793 also
-  moves ArduPilot from `RP_VREG_VSEL` to `RP_VREG_MV` and
-  `RP_ALLOW_OVERCLOCK`. ChibiOS/ChibiOS #78-#84 on the read-only mirror
-  are closed, each naming what trunk ported, and #113's AI review has a
-  reply.
+- alpha3 carries #32995's head `4e0dc410c2`, with #113 refreshed to
+  chibios-upstream trunk `5e2676ccb2` (2026-12-10, below). Its two PIO UART
+  commits stay separate until a flight has run them. At the PR's next
+  squash, fold the docs commits and those added since 2026-12-08 into the
+  commits they amend; the first pin commit `6ca0cb55c9` then needs the
+  setting names of trunk's #581 and #793.
+- chibios-upstream: #795 (PIO callbacks read under the lock) and #796
+  (PIO clock dividers from the live clk_sys) are open, build-tested only;
+  ArduPilot needs neither. #772 (Eric's RTC alarm fixes) has a comment
+  on repeating alarms more than 366 days apart. As each merges, take it
+  into #113's backport with the next trunk refresh.
 - #794 found that an overrun on the RP SSP drops the frame, so the RX
   DMA stays one short and the transfer hangs rather than completing.
-  ArduPilot's fork counts overruns only at completion, so its counter
-  would rarely see one; a starved RX DMA shows as an SPI timeout
-  instead. From the documented behaviour, not seen on hardware.
-- Fly the refresh: the bench did not cover the PIO UARTs, DShot, PWM,
-  the analog OSD, the battery ADC or arming. COM15 runs it now; its
+  ArduPilot's fork now counts it in `spi_lld_abort()` (2026-12-10), but
+  the transfer still ends in an SPI timeout. From the documented
+  behaviour, not seen on hardware.
+- Fly the refresh and the new boot sequence: the bench did not cover the
+  PIO UARTs, DShot, PWM, the analog OSD, the battery ADC or arming. COM15
+  runs alpha3 now (2026-12-10); its
   Simulation-on-Hardware firmware and parameters are backed up in
   `../ardupilot-pr-analysis/32995/data/com15-backup/2026-12-09-before-refresh/`.
 - Issue #3 (alpha1, RPI_UAVFC): with a companion computer on SERIAL3, a
@@ -230,6 +227,69 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   the receiver: its bytes fell and its link quality restarted from 0,
   with no byte dropped on the PIO UART, while the transmitter was being
   handled. The others were not investigated.
+
+## 2026-12-10 - the boot sequence on hardware and in trunk, alpha3 rebuilt
+
+Correction to 2026-12-08: Raspberry Pi's verification of the RP2350 at
+200 MHz and 1.15 V, with the flash at 100 MHz, was communicated to Andy
+privately. It is not published, and the published rating is still
+150 MHz; the published 200 MHz verification Eric Molitor found is the
+RP2040's. #32995's READMEs, `DEVELOPMENT.md`, `rp2350_mcuconf.h` and
+description now say so.
+
+Eric's reviews of chibios-upstream #792-#794 were answered. #793 was
+reworked so that only CLKDIV changes while the core runs from flash,
+RXDELAY is written from RAM with the QMI idle, and the regulator gets
+1 ms or more to settle. ArduPilot moved to its settings (`RP_VREG_MV 1150`,
+`RP_ALLOW_OVERCLOCK`), and #113 carried its HAL side. On COM15, #32995
+with that ChibiOS:
+
+| Check | Result |
+|---|---|
+| Power-on boots, USB replugged | 6 of 6 |
+| Watchdog resets after setting VREG back to 1.10 V over SWD | 7 of 7 came up at 1.15 V |
+| Reboots through the bootloader | 16 of 16, about 15.8 s each |
+| After boot, over SWD | 1.15 V, CLKDIV 2 RXDELAY 3, 200.0 MHz against TIMER0 |
+| App read back at 200 MHz, both cores halted | byte-identical at 2/3 and 3/2 (twice each), 2/2, 2/4, 3/1, 3/3 |
+| Flash erase at 200 MHz | 900 parameter saves switched the storage sector, the next boot erased the old one, parameters intact |
+
+One watchdog reset left the board in the bootloader past its 3 s
+timeout with Mission Planner open, so a host had synced with it; the
+bootloader's GET_SYNC and BOOT bytes through the bridge started the app.
+The results are on #793, which Eric merged with #792 and #794 the same
+day (trunk `5e2676ccb2`). The tools are in
+`../ardupilot-pr-analysis/32995/tools/boot793/`.
+
+#113's second AI review was answered:
+- trunk's `hal_safety.h`, for the RTCv1 link;
+- LOCKOUT refused, as this tree's ports lack its services;
+- `spi_lld_stop()` after a failed start;
+- the abort reading until BSY clears and counting overruns;
+- the DMA guard;
+- the idle loops opt-in (`CH_CFG_RP2350_SRAM_IDLE_LOOPS`, set by
+  ArduPilot's makefile), with `rules_data.ld` bounding `.ramtext`.
+
+The enhanced SPI API was declined, as it would change the HAL the STM32
+boards build. Six STM32 targets are byte-identical. Of the review's
+trunk bugs, #795 and #796 are open, and the RTCv2 alarm window is a
+comment on #772.
+
+#113 was then refreshed to trunk `5e2676ccb2`. Its backport carries
+#792-#794, the commits that carried them went, and it is `3262e0127`,
+nine commits. RPI_UAVFC Copter is byte-identical across that refresh.
+#32995 is `4e0dc410c2`, 116 commits: two commits under its pin commit
+set the new names and select the idle loops, three over it drop
+`RP_VREG_VSEL` and correct the wording.
+
+alpha3 was rebuilt on `4e0dc410c2` by replaying its 97 commits. Only the
+microSD pin commit conflicted; it now pins `d5316e9da`, #113's `3262e0127`
+plus #115. alpha3 differs from its previous head by #32995's change and
+the pin alone. RPI_UAVFC Copter and Plane, Pico2, Laurel and the
+RPI_UAVFC bootloader build with no warnings. On COM15 it boots at
+200 MHz and 1.15 V with the Lua image and AutoAcro loaded. A log written
+while disarmed grew from 688 KB to 1.18 MB in 15 s with logging healthy,
+a parameter save went 2 -> 3 -> 2, and a 60 s USB soak lost nothing. The
+previous pin `b53c84c28` was never released, so it is not tagged.
 
 ## 2026-12-09, ChibiOS - the backport refreshed to trunk, alpha3 rebuilt on it
 
