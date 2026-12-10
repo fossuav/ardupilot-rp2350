@@ -51,8 +51,8 @@
 /*
  * CPU clock: 200 MHz (1200 MHz VCO, FBDIV 100, POSTDIV 6x1), a 1.33x
  * overclock of the RP2350 datasheet's 150 MHz clk_sys/clk_peri limit, chosen
- * for the 100 MHz flash clock it divides to. The on-chip VREG is set to
- * 1.15 V (VSEL=0x0c) before the PLL switch in rp2350_vreg_init(). The
+ * for the 100 MHz flash clock it divides to. ChibiOS raises the core to
+ * 1.15 V (RP_VREG_MV) and lets it settle before the PLL switch. The
  * datasheet does not qualify 200 MHz across process, voltage and temperature.
  * Hardware testing on RPI_UAVFC supports 1.15 V at 200 MHz, with the core
  * seeing 30 mV or more below the setting through the switching regulator;
@@ -70,10 +70,6 @@
 #endif
 #ifndef RP_PLL_SYS_POSTDIV2
 #define RP_PLL_SYS_POSTDIV2                 1
-#endif
-// on-chip VREG voltage select: 0x0c = 1.15 V (datasheet Table 481, VREG.VSEL)
-#ifndef RP_VREG_VSEL
-#define RP_VREG_VSEL                        12
 #endif
 // core voltage in mV, set and settled before the PLL switch
 #ifndef RP_VREG_MV
@@ -93,10 +89,13 @@
  * app per setting with both cores halted: RXDELAY 0 (5 ns) and 5-7
  * (17.5-22.5 ns) read nothing right, 1-4 (7.5-15 ns) read every byte right.
  * Later hardware testing on RPI_UAVFC found RXDELAY 3 (12.5 ns) good and
- * chose it over 2 for margin. Before the PLL switch the core runs from flash
- * on the ring oscillator, where RXDELAY above CLKDIV would sample the next
- * bit, so ChibiOS's rp_clock_init() applies RXDELAY capped at CLKDIV until
- * PLL_SYS clocks the core; RXDELAY 2 must therefore also pass at 200 MHz. A
+ * chose it over 2 for margin. Running from flash, ChibiOS's rp_clock_init()
+ * may only raise CLKDIV: it keeps the RXDELAY in effect and raises CLKDIV
+ * just far enough to sample no earlier than these settings, and
+ * rp_qmi_init() then writes both from RAM with the QMI idle. From the
+ * bootloader's CLKDIV 3 / RXDELAY 2 nothing changes before then, and 3/2
+ * samples at the same 12.5 ns at 200 MHz; a readback of the whole app at
+ * 3/2 matched too. A
  * board with another flash sweeps its own window (rp2350/DEVELOPMENT.md,
  * "Clock and flash timing") and sets these in its hwdef.dat if it differs.
  */

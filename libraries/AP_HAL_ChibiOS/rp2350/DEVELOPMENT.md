@@ -638,11 +638,11 @@ hot path is a soft-float library call. Full PGO is not implemented.
 
 All three boards run the defaults in `rp2350_mcuconf.h`, a 1200 MHz VCO with
 post-dividers 6 and 1, `RP_QMI_CLKDIV 2` / `RP_QMI_RXDELAY 3` (a 100 MHz
-flash clock) and `RP_VREG_VSEL 12` (1.15 V), and declare
-`MCU_CLOCKRATE_MHZ 200` in their hwdef. The bootloader keeps the stock
-150 MHz. Raspberry Pi has verified the RP2350 at 200 MHz and 1.15 V, with
-the flash at 100 MHz, across process, voltage and temperature; the flash
-read window was measured on RPI_UAVFC alone. Hardware testing on
+flash clock), `RP_VREG_MV 1150` (1.15 V) and `RP_ALLOW_OVERCLOCK`, and
+declare `MCU_CLOCKRATE_MHZ 200` in their hwdef. The bootloader keeps the
+stock 150 MHz. Raspberry Pi has verified the RP2350 at 200 MHz and 1.15 V,
+with the flash at 100 MHz, across process, voltage and temperature; the
+flash read window was measured on RPI_UAVFC alone. Hardware testing on
 RPI_UAVFC supports 1.15 V at 200 MHz, with the core seeing 30 mV or more
 below the setting through the switching regulator; the worst-case droop has
 never been measured. Armed on the RPI_UAVFC bench,
@@ -666,13 +666,17 @@ going lower.
   write `M0_TIMING` (0x400d000c) over SWD, and read the app through the
   uncached alias at 0x14000000 so every read goes to the flash; compare with
   the `.bin`. `rp2350_mcuconf.h` records the sweep.
-- `rp_clock_init()` (ChibiOS `rp_clocks.c`) applies the timing and the
-  regulator setting before the PLL switch, while the core runs from flash
-  on the ring oscillator. At that clock the round trip is negligible, so
-  RXDELAY above CLKDIV would sample the next bit: it applies RXDELAY capped
-  at CLKDIV there, and the board's value once PLL_SYS clocks the core. A
-  board with RXDELAY above CLKDIV therefore also needs RXDELAY equal to
-  CLKDIV inside its window at the full clock.
+- The boot sequence is chibios-upstream #793's. `rp_clock_init()` (ChibiOS
+  `rp_clocks.c`) runs from flash, where the QMI allows only CLKDIV to change,
+  so before the PLL switch it only raises CLKDIV, far enough that the
+  RXDELAY in effect samples no earlier than the board's timing and no later
+  than the next SCK edge. It then raises the regulator and waits for it to
+  settle. After the switch, `rp_qmi_init()` writes the board's CLKDIV and
+  RXDELAY from RAM with the QMI idle, before core1 starts. From the
+  bootloader's CLKDIV 3 / RXDELAY 2 the divider stays 3 until then, so that
+  timing also has to read correctly at 200 MHz. On RPI_UAVFC it samples at
+  12.5 ns, as RXDELAY 3 does at CLKDIV 2, and a readback of the whole app at
+  it matched.
 - `RP_QMI_MIN_DESELECT_NS` sets how long chip select stays high between
   reads; the bootrom leaves 7 system clocks. All three boards set 15 ns, 3
   clocks at 200 MHz, against the W25Q32JV's 10 ns; the Pico 2's W25Q32RV
