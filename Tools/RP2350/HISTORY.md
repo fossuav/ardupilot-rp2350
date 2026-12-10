@@ -8,7 +8,7 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 
 ## Open work
 
-- alpha3 carries #32995's head `4e0dc410c2`, with #113 refreshed to
+- alpha3 carries #32995's head `e907e5e61a`, with #113 refreshed to
   chibios-upstream trunk `5e2676ccb2` (2026-12-10, below). Its two PIO UART
   commits stay separate until a flight has run them. At the PR's next
   squash, fold the docs commits and those added since 2026-12-08 into the
@@ -227,6 +227,28 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   the receiver: its bytes fell and its link quality restarted from 0,
   with no byte dropped on the PIO UART, while the transmitter was being
   handled. The others were not investigated.
+
+## 2026-12-10, later - #113's third AI review, alpha3 rebuilt again
+
+The third AI review of #113 found that this tree's `hal_spi_v1.inc`
+already supports `SPI_LLD_ENHANCED_API`, which no port declared. The RP
+SPI driver now declares it, and `spi_lld_start()` returns
+`HAL_RET_NO_RESOURCE` when it cannot allocate its DMA channels, so
+`spiStart()` fails and leaves the driver in `SPI_STOP`. ArduPilot's
+`start_peripheral()` no longer sets that state itself; its channel test
+and failure count stay, so its behaviour is unchanged. The review's
+`MPU_REGION_8`-`15` (all 7) and `mpuDisable()` were fixed in trunk by
+#325, and `mpu_v8m.h` is now trunk's, whose `mpuEnable()` also enables
+MemManage faults; on RP2350 those go to `fault_capture()` like HardFault.
+Six STM32 targets stay byte-identical.
+
+#113 is `9170a556c`, #32995 `e907e5e61a` (117 commits), and the alpha
+pin `620370d9c`. alpha3 was replayed onto the PR again; it differs from
+the earlier rebuild by the PR's change and the pin. On COM15 it boots at
+200 MHz and 1.15 V with the IMU on SPI, a log written while disarmed grew
+from 688 KB to 1.18 MB in 15 s, a parameter save went 2 -> 3 -> 2, and a
+60 s USB soak lost nothing. The earlier pin `d5316e9da` was never
+released, so it is not tagged.
 
 ## 2026-12-10 - the boot sequence on hardware and in trunk, alpha3 rebuilt
 
