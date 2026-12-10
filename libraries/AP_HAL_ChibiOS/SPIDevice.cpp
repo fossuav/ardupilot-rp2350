@@ -536,21 +536,16 @@ void SPIBus::start_peripheral(void)
 
 #if defined(RP2350)
     /*
-      spi_lld_start() can only report DMA allocation failure through
-      osalDbgAssert, which is compiled out in flight builds, so a failure
-      leaves the driver with null channels and the peripheral still in reset.
-      Recording that as started is worse than failing: every later transfer is
-      armed against nothing and times out in do_transfer(), which raises
-      spi_fail and, because the SD layer retries on error, turns one failure
-      into a burst.
-
-      spiStart() has already moved the driver to SPI_READY, and it only
-      allocates from SPI_STOP, so put it back or no later attempt would ever
-      retry the allocation.
+      When the RP2350 SPI driver cannot allocate its DMA channels, spiStart()
+      fails with HAL_RET_NO_RESOURCE and leaves the driver in SPI_STOP, with
+      null channels and the peripheral in reset, so the next start retries
+      the allocation. Recording that as started is worse than failing: every
+      later transfer is armed against nothing and times out in do_transfer(),
+      which raises spi_fail and, because the SD layer retries on error, turns
+      one failure into a burst.
      */
     SPIDriver *drv = spi_devices[bus].driver;
     if (drv->dmarx == nullptr || drv->dmatx == nullptr) {
-        drv->state = SPI_STOP;
         spi_start_fail_count[bus < ARRAY_SIZE(spi_start_fail_count) ? bus : 0]++;
         return;
     }
