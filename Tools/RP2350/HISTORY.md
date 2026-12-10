@@ -8,17 +8,16 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 
 ## Open work
 
-- alpha3 carries #32995's head `e907e5e61a`, with #113 refreshed to
-  chibios-upstream trunk `5e2676ccb2` (2026-12-10, below). Its two PIO UART
+- alpha3 carries #32995's head `220b33ead4`, with #113 refreshed to
+  chibios-upstream trunk `c018723beb` (2026-12-10, below). Its two PIO UART
   commits stay separate until a flight has run them. At the PR's next
   squash, fold the docs commits and those added since 2026-12-08 into the
   commits they amend; the first pin commit `6ca0cb55c9` then needs the
   setting names of trunk's #581 and #793.
-- chibios-upstream: #795 (PIO callbacks read under the lock) and #796
-  (PIO clock dividers from the live clk_sys) are open, build-tested only;
-  ArduPilot needs neither. #772 (Eric's RTC alarm fixes) has a comment
-  on repeating alarms more than 366 days apart. As each merges, take it
-  into #113's backport with the next trunk refresh.
+- chibios-upstream: #792-#796 are merged and in #113's backport.
+  #772 (Eric's RTC alarm fixes) has a comment on repeating alarms more
+  than 366 days apart; take it with the next trunk refresh once it
+  merges.
 - #794 found that an overrun on the RP SSP drops the frame, so the RX
   DMA stays one short and the transfer hangs rather than completing.
   ArduPilot's fork now counts it in `spi_lld_abort()` (2026-12-10), but
@@ -227,6 +226,23 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   the receiver: its bytes fell and its link quality restarted from 0,
   with no byte dropped on the PIO UART, while the transmitter was being
   handled. The others were not investigated.
+
+## 2026-12-10, evening - #795 and #796 merged, #113 refreshed again
+
+The review's last point, the MPU context offset in the March
+ARMv8-M-ML-ALT port, was real: with lazy FPU switching, a thread
+switched out without an FP frame had its switched MPU regions stored at
+offset 52 and loaded from 116. `b201f5841` steps over the float area
+when switched regions are on. Trunk's port stores a regions table
+pointer instead (#33) but needs RT 8. ArduPilot uses no switched regions
+and assembles to the same code.
+
+Eric merged #795 and #796 (trunk `c018723beb`). #113 takes them into its
+backport and is `950c2395b`, ten commits; #32995 is `220b33ead4`, 117
+commits; the alpha pin is `14e24abb1`. ArduPilot calls neither the PIO
+dispatch nor the frequency helpers: RPI_UAVFC Copter is byte-identical
+across the refresh, for #32995 and for alpha3, so the bench results
+above stand. Six STM32 targets are byte-identical too.
 
 ## 2026-12-10, later - #113's third AI review, alpha3 rebuilt again
 
