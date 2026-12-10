@@ -52,8 +52,10 @@
  * CPU clock: 200 MHz (1200 MHz VCO, FBDIV 100, POSTDIV 6x1), a 1.33x
  * overclock of the RP2350 datasheet's 150 MHz clk_sys/clk_peri limit, chosen
  * for the 100 MHz flash clock it divides to. ChibiOS raises the core to
- * 1.15 V (RP_VREG_MV) and lets it settle before the PLL switch. The
- * datasheet does not qualify 200 MHz across process, voltage and temperature.
+ * 1.15 V (RP_VREG_MV) and lets it settle before the PLL switch. Raspberry Pi
+ * has communicated privately that it has verified the RP2350 at 200 MHz and
+ * 1.15 V, with the flash at 100 MHz, across process, voltage and temperature;
+ * this is not published, and the published rating is still 150 MHz.
  * Hardware testing on RPI_UAVFC supports 1.15 V at 200 MHz, with the core
  * seeing 30 mV or more below the setting through the switching regulator;
  * its worst-case droop has never been measured. Bring-up ran at 375 MHz at

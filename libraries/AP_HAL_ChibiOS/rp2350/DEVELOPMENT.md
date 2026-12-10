@@ -640,9 +640,11 @@ All three boards run the defaults in `rp2350_mcuconf.h`, a 1200 MHz VCO with
 post-dividers 6 and 1, `RP_QMI_CLKDIV 2` / `RP_QMI_RXDELAY 3` (a 100 MHz
 flash clock), `RP_VREG_MV 1150` (1.15 V) and `RP_ALLOW_OVERCLOCK`, and
 declare `MCU_CLOCKRATE_MHZ 200` in their hwdef. The bootloader keeps the
-stock 150 MHz. Raspberry Pi has verified the RP2350 at 200 MHz and 1.15 V,
-with the flash at 100 MHz, across process, voltage and temperature; the
-flash read window was measured on RPI_UAVFC alone. Hardware testing on
+stock 150 MHz. Raspberry Pi has communicated privately that it has verified
+the RP2350 at 200 MHz and 1.15 V, with the flash at 100 MHz, across process,
+voltage and temperature; this is not published, and the published rating is
+still 150 MHz. The flash read window was measured on RPI_UAVFC alone.
+Hardware testing on
 RPI_UAVFC supports 1.15 V at 200 MHz, with the core seeing 30 mV or more
 below the setting through the switching regulator; the worst-case droop has
 never been measured. Armed on the RPI_UAVFC bench,
