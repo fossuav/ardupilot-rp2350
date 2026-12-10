@@ -168,7 +168,8 @@ TCSRC =
 TCPPSRC =
 ASMSRC = $(ALLASMSRC)
 # RP2350 SMP: place per-core idle loops in distinct striped-SRAM banks to avoid
-# arbitration stalls and keep idle execution available while XIP is disabled.
+# arbitration stalls and keep idle execution available while XIP is disabled;
+# CH_CFG_RP2350_SRAM_IDLE_LOOPS in UDEFS below selects them.
 ALLXASMSRC += $(CHIBIOS)/os/rt/src/rp2350_idle_loops.S
 # fast memset/memcpy in SRAM, replacing the byte-at-a-time newlib-nano pair
 ALLXASMSRC += $(RP2350DIR)/rp2350_memfunctions.S
@@ -209,7 +210,8 @@ CPPWARN = -Wall -Wextra -Wundef
 
 UDEFS = $(ENV_UDEFS) $(FATFS_FLAGS) \
         -DHAL_MAX_STACK_FRAME_SIZE=$(HAL_MAX_STACK_FRAME_SIZE) \
-        -DCRT0_EXTRA_CORES_NUMBER=1 $(RP2350_EXTRA_UDEFS)
+        -DCRT0_EXTRA_CORES_NUMBER=1 -DCH_CFG_RP2350_SRAM_IDLE_LOOPS=TRUE \
+        $(RP2350_EXTRA_UDEFS)
 
 ifeq ($(ENABLE_ASSERTS),yes)
  UDEFS += -DHAL_CHIBIOS_ENABLE_ASSERTS
