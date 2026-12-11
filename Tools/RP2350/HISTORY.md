@@ -338,6 +338,16 @@ near the applet's 0.40-0.42 g reading, which scattered 0.47-0.65 g at one
 speed on the Marmott. Log 29's wind, and its bias unlike the others', are
 the hover degeneracy, where wind and a body bias cannot be told apart.
 
+Correction, the same day: `drag_mcoef_fit.py` ended a figure only at its
+"complete", which a cancel never sends, so it dropped every sample after
+log 32's cancel. Fixed in ap_lua `89a132f`, log 32 reads 0.294 (12,178
+samples), not the 0.311 (8,676) in the table; the interpolated 0.303
+already counted them, and logs 29-31 are unchanged. 0.30 stands. The
+tools behind this entry and the two before it are in
+`../ap_lua/autoacro/analysis/`: `figure_ekf_gps.py`,
+`baro_offset_replay.py`, `display_summary.py`, and `drag_mcoef_fit.py`
+with `--interp` and `--min-speed`.
+
 ## 2026-12-11, later - AutoAcro's first figure, and the height it left behind
 
 Log 30, same firmware as log 29 (`763b0cbc`): one float loop, `AUTA_MOVE`
