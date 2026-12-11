@@ -19,10 +19,19 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   rebuilt on alpha3's version commits (2026-12-11, below).
 - AutoAcro on the quad (2026-12-11, below). Its first figure, a float
   loop in log 30, measured the flying tick the bench was to estimate: 92
-  Hz, against the Marmotts' 24.5, at 34% core 0 load. Read back the
-  `AUTA_` parameters, which the log does not carry, keep `AUTA_FEN_ENAB`
-  0, and keep to single moves (`AUTA_MOVE`) high up until the height
-  below is settled.
+  Hz, against the Marmotts' 24.5, at 34% core 0 load. Logs 31 and 32
+  flew the display's first eight and nine moves with `EK3_VEL_I_GATE`
+  1000 and `FS_EKF_THRESH` 1.1, field test settings to return to 500 and
+  0.8 (with a reboot, as the applet reads the threshold at load). Keep
+  `AUTA_FEN_ENAB` 0, and start a display 40 m or more up: it loses 13-16
+  m from its start to the Immelmann's entry.
+- AutoAcro has no wind estimate on the quad, as `EK3_DRAG_MCOEF` is 0.
+  Logs 29-32 fit 0.29-0.31 (2026-12-11, evening, below); the Marmotts
+  flew 0.20-0.22 from 2026-09-28 with clean EKF-against-GPS. Setting 0.30
+  is a change to the EKF; fly it first outside a display.
+- The applet calls `ahrs:wind_estimate()`, which this branch keeps as a
+  shim for `get_wind()` with a warning that repeats every 10 s; the
+  SmallFastDrone fork has no `get_wind()`. Fix it in the applet.
 - With GPS height (`EK3_SRC1_POSZ` 3), a figure leaves the EKF's height
   wrong by metres for 15 s or more (log 30, 2026-12-11, below): the GPS
   lags a 6 g pull, EKF3 falls back to the baro with an offset that took
@@ -31,7 +40,11 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   would fuse the baro's +19 m in the pull instead. Shield the baro from
   the airflow, then choose. EKF3's side is upstream behaviour; candidate
   rules ARCH-30 and ARCH-31 are in the aap repository's
-  `RULES_PROPOSED.md`.
+  `RULES_PROPOSED.md`. GPS altitude can also start out wrong: log 32's
+  boot fixed 12 m high, the EKF's origin took it, and the EKF read about
+  10 m low through the display (2026-12-11, evening, below). Before
+  arming, watch the height on the ground for a minute and arm only once
+  it holds.
 - To read figures in the detail the AutoAcro notes assume, log `ANG` and
   `RATE` at the loop rate: `LOG_BITMASK` 442366 lacks bit 0, so they and
   `XKF1` log at 10 Hz on the quad.
@@ -260,6 +273,65 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   the receiver: its bytes fell and its link quality restarted from 0,
   with no byte dropped on the PIO UART, while the transmitter was being
   handled. The others were not investigated.
+
+## 2026-12-11, evening - two displays, and the quad's drag
+
+Logs 31 and 32, same firmware, with `EK3_VEL_I_GATE` 1000 (from 500) and
+`FS_EKF_THRESH` 1.1 (from 0.8) for the field: the wider gate halves
+every velocity ratio, and 1.1 is the Marmotts' threshold. Each started
+the full display; log 31 was cancelled on the switch in move 9's line,
+log 32 as move 10, the float Immelmann, began its climb. Both flew the
+float loop, Immelmann, flick and pivot loop with no health trip, no "GPS
+Glitch" and no EKF height step. EKF against GPS reads -0.13 and -0.05
+m/s, with no IMU clips.
+
+| Figure | Peak velocity ratio, log 31 / 32 | Peak g |
+|---|---|---|
+| Float loop (8 m, 13.5 m/s) | 0.53 / 0.31 | 5.0-5.3 |
+| Immelmann | 0.41 / 0.44 | 5.4-5.5 |
+| Flick | 0.37 / 0.36 | 2.1-2.2 |
+| Pivot loop | 0.34 / 0.28 | 3.7-3.8 |
+
+The display's float loop is gentler than log 30's (10 m at 17 m/s, 6.1
+g), so these flights do not say how much the gate did and how much the
+threshold. The script ticked at 92-93 Hz. Both cancels handed back
+Loiter, which braked at up to 47 deg of pitch with no loss of height,
+log 32's from the float Immelmann's 16 m/s.
+
+Log 32's EKF height read about 10 m low throughout. That boot fixed fast,
+with GPS altitude 12 m high (116.7 m at 15 s against the 104.3 m log 31
+settled on) and 1-2 m reported vertical accuracy; the origin took it at
+17 s, the height walked to -3.9 m on the ground before arming at 46 s,
+and baro less EKF height was 14-17 m from the climb-out to the landing.
+The displayed minimum of 11.9 m above home was about 21 m. Log 31
+settled before arming and ended within 1.3 m.
+
+The applet's leg ledger flew 31 and 52 m past its plan on leg 2 (flick
+and pivot loop), with "Wind: no estimate (EK3_DRAG_MCOEF 0)". The
+Immelmann printed "drag 0.42g wants 8.7g, have 6.2g" (0.40 and 8.5 in
+log 32): the measured drag at its entry and the bottom pull it implies,
+6 + 2 pi times the drag in g. With only 6.2 g it flies the arc short of
+speed, as the applet allows, at mean lags of 8.8 and 8.0 deg.
+
+EKF3's momentum drag fitted to the IMU's sideways specific force outside
+the figures (`../ap_lua/autoacro/analysis/drag_mcoef_fit.py`):
+
+| Log | `EK3_DRAG_MCOEF` | Wind | Body bias, m/s2 |
+|---|---|---|---|
+| 29 | 0.287 | 2.9 m/s from 82 | +0.44, +0.77 |
+| 30 | 0.295 | 1.7 m/s from 307 | +0.19, -0.02 |
+| 31 | 0.293 | 1.4 m/s from 306 | +0.08, -0.02 |
+| 32 | 0.311 | 1.1 m/s from 297 | -0.04, -0.07 |
+
+Residuals are 0.19-0.29 m/s2. With attitude and velocity interpolated to
+each IMU sample instead of held from their 10 Hz logs, the four read
+0.288-0.303; on samples above 2 m/s of ground speed, up to 17-18 m/s in
+logs 31 and 32, 0.285-0.309 (log 30 has too little speed range above 2
+m/s to fit). Against the Marmotts' 0.20-0.22, the quad carries about a
+third more momentum drag. At 0.30 the model gives 0.49 g at 16 m/s,
+near the applet's 0.40-0.42 g reading, which scattered 0.47-0.65 g at one
+speed on the Marmott. Log 29's wind, and its bias unlike the others', are
+the hover degeneracy, where wind and a body bias cannot be told apart.
 
 ## 2026-12-11, later - AutoAcro's first figure, and the height it left behind
 
