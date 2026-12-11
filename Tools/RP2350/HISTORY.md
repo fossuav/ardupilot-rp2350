@@ -15,10 +15,8 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   next squash, fold the docs commits and those added since 2026-12-08
   into the commits they amend; the first pin commit `6ca0cb55c9` then
   needs the setting names of trunk's #581 and #793.
-- alpha3's version strings still read alpha2 (log 29 of 2026-12-11:
-  "V4.8.0-rp2350-alpha2"). alpha2 had a "version to 4.8.0-rp2350-alpha2"
-  commit for each vehicle and AP_Periph; alpha3 needs the same before it
-  is released.
+- `alpha3-auto-acro` still reports "V4.8.0-rp2350-alpha2" until it is
+  rebuilt on alpha3's version commits (2026-12-11, below).
 - AutoAcro's first display on an RP2350 (2026-12-11, below). First fly one
   in Simulation on Hardware on COM15
   (`Tools/scripts/sitl-on-hardware/sitl-on-hw.py --board RPI_UAVFC -v
@@ -328,6 +326,10 @@ AutoAcro, from the script the log carries and the applet's journal
 - `FS_EKF_THRESH` is 0.8 here against the Marmotts' 1.1, at which their
   split-S and Immelmanns tripped EKF failsafes (journal, 2026-10-05).
   `FS_EKF_ACTION` 2 would switch to Alt Hold mid-figure.
+
+alpha3's version strings still read alpha2, as log 29's did. Seven
+commits, one for each vehicle and AP_Periph as alpha2 had, now set them
+to "V4.8.0-rp2350-alpha3".
 
 ## 2026-12-10, evening - #795 and #796 merged, #113 refreshed again
 
