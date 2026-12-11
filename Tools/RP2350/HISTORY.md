@@ -8,13 +8,11 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 
 ## Open work
 
-- alpha3 carries #32995's head `220b33ead4`, with #113 refreshed to
-  chibios-upstream trunk `c018723beb` (2026-12-10, below). Of its two PIO
-  UART commits, `018a24cb5b` flew on 2026-12-11 (below); `53f8dcbe51`
-  stays separate until a flight runs MAVLink on a PIO UART. At the PR's
-  next squash, fold the docs commits and those added since 2026-12-08
-  into the commits they amend; the first pin commit `6ca0cb55c9` then
-  needs the setting names of trunk's #581 and #793.
+- alpha3 carries #32995's head `9425ed47f6`, 100 commits, with #113
+  refreshed to chibios-upstream trunk `c018723beb`; the commits the flights
+  of 2026-12-11 ran are folded in (2026-12-11, night, below). Its last
+  commit, the PIO UART link speed for MAVLink, stays on its own until a
+  flight runs MAVLink on a PIO UART.
 - `alpha3-auto-acro` still reports "V4.8.0-rp2350-alpha2" until it is
   rebuilt on alpha3's version commits (2026-12-11, below).
 - AutoAcro on the quad (2026-12-11, below). Its first figure, a float
@@ -278,6 +276,49 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   the receiver: its bytes fell and its link quality restarted from 0,
   with no byte dropped on the PIO UART, while the transmitter was being
   handled. The others were not investigated.
+
+## 2026-12-11, night - #32995 folded after the flights
+
+Logs 29-32 ran the ChibiOS refresh, chibios-upstream #793's boot sequence,
+the per-core SRAM idle loops and the PIO UART buffer floors, so the commits
+held on top of #32995 for them went into the commits they amend, with the
+docs commits and the Plane fold due since the wing flew on 2026-12-05. The
+PR goes from 117 commits to 100, `220b33ead4` to `9425ed47f6`, with the
+same tree:
+
+- The ChibiOS bump went into #1, so every commit pins #113 `950c2395b`.
+  The settings it needs went where the old names were: `RP_VREG_MV` with
+  `RP_ALLOW_OVERCLOCK`, `RP_QMI_MIN_DESELECT_NS`,
+  `RP_QMI_USE_CONTINUOUS_READ` and `RP_EFL_XIP_SAFETY` in each board's
+  hwdef until the shared settings move to `rp2350_mcuconf.h`, and
+  `CH_CFG_RP2350_SRAM_IDLE_LOOPS` in the common makefile. Comments and
+  `DEVELOPMENT.md` describe the new boot sequence wherever they described
+  the old one, and the private 200 MHz verification from the 200 MHz
+  commits on.
+- The PIO UART buffer floors and the IOPORT2 guard went into the PIO
+  drivers commit, and the SPI start change into the SPI driver commit.
+- The Copter loop-rate define went into the RPI_UAVFC and Laurel commits,
+  with the AP_Scheduler commit moved ahead of the boards, and the placement
+  marker into the generator, waf and Tools commits.
+
+The link speed commit, which has not flown, stays on top, as do the USB
+and PIO CTRL fixes kept on 2026-12-08. Thirteen messages say what their
+commits now carry. The rebuild script, its hand-written replacements and
+the results are in `../ardupilot-pr-analysis/32995/tools/fold-20261211/`.
+
+| Check | Builds | Result |
+|---|---|---|
+| Six STM32 targets on master's tree, master's ChibiOS against #113's (the new #1) | 12 | byte-identical |
+| MatekH743 Copter, `--consistent-builds`, at #1, #9, #13 and #24 | 4 | `.bin` identical to master |
+| RPI_UAVFC Copter, every commit from #30 that is not docs only | 61 | all built, no warnings |
+| RPI_UAVFC Plane, Pico2 and Laurel Copter, from each board's first commit to the head | 28 | all built, no warnings |
+| RPI_UAVFC bootloader where its inputs change; Pico2's and Laurel's at their first commit and the head | 30 | all built, no warnings |
+| #82 built with `NO_ROMFS_HWDEF`, as its message claims | 14 | Copter, Plane and the bootloaders identical across it |
+| `check_branch_conventions.py` | | passed |
+
+alpha3 was replayed onto it, its 114 commits applying cleanly with the
+tree unchanged. The old heads are local branches `pre-fold/32995-20261211`
+and `pre-rebase/ArduPilot-4.8-rp2350-alpha3-20261211`.
 
 ## 2026-12-11, evening - two displays, and the quad's drag
 
