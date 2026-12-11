@@ -9,11 +9,25 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 ## Open work
 
 - alpha3 carries #32995's head `220b33ead4`, with #113 refreshed to
-  chibios-upstream trunk `c018723beb` (2026-12-10, below). Its two PIO UART
-  commits stay separate until a flight has run them. At the PR's next
-  squash, fold the docs commits and those added since 2026-12-08 into the
-  commits they amend; the first pin commit `6ca0cb55c9` then needs the
-  setting names of trunk's #581 and #793.
+  chibios-upstream trunk `c018723beb` (2026-12-10, below). Of its two PIO
+  UART commits, `018a24cb5b` flew on 2026-12-11 (below); `53f8dcbe51`
+  stays separate until a flight runs MAVLink on a PIO UART. At the PR's
+  next squash, fold the docs commits and those added since 2026-12-08
+  into the commits they amend; the first pin commit `6ca0cb55c9` then
+  needs the setting names of trunk's #581 and #793.
+- alpha3's version strings still read alpha2 (log 29 of 2026-12-11:
+  "V4.8.0-rp2350-alpha2"). alpha2 had a "version to 4.8.0-rp2350-alpha2"
+  commit for each vehicle and AP_Periph; alpha3 needs the same before it
+  is released.
+- AutoAcro's first display on an RP2350 (2026-12-11, below). First fly one
+  in Simulation on Hardware on COM15
+  (`Tools/scripts/sitl-on-hardware/sitl-on-hw.py --board RPI_UAVFC -v
+  copter`) with the card's scripts and the quad's `SCR_` settings, and
+  read the script's tick from `GUIA` and core 0's load from `PM`; the
+  physics runs on core 0 too, so that load is an upper bound. Then, on
+  the quad, read back the `AUTA_` parameters, which the log does not
+  carry, keep `AUTA_FEN_ENAB` 0, and fly single moves (`AUTA_MOVE`) high
+  up before a display.
 - chibios-upstream: #792-#796 are merged and in #113's backport.
   #772 (Eric's RTC alarm fixes) has a comment on repeating alarms more
   than 366 days apart; take it with the next trunk refresh once it
@@ -23,12 +37,14 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   ArduPilot's fork now counts it in `spi_lld_abort()` (2026-12-10), but
   the transfer still ends in an SPI timeout. From the documented
   behaviour, not seen on hardware.
-- Fly the refresh and the new boot sequence: the bench did not cover the
-  PIO UARTs, DShot, PWM, the analog OSD, the battery ADC or arming. The
-  flight quad has had `807e52d4` since 2026-12-10, and it boots; not
-  flown yet. COM15 runs alpha3 too; its
-  Simulation-on-Hardware firmware and parameters are backed up in
-  `../ardupilot-pr-analysis/32995/data/com15-backup/2026-12-09-before-refresh/`.
+- The refresh and the new boot sequence flew on 2026-12-11 (log 29,
+  below): CRSF on a PIO UART, DShot, the battery voltage and arming. PWM
+  and the analog OSD have still not run in flight. COM15 runs alpha3
+  too; its Simulation-on-Hardware firmware and parameters are recorded
+  as backed up in
+  `../ardupilot-pr-analysis/32995/data/com15-backup/2026-12-09-before-refresh/`,
+  but on 2026-12-11 that directory was neither there nor in that
+  repository's history on this machine.
 - Issue #3 (alpha1, RPI_UAVFC): with a companion computer on SERIAL3, a
   PIO UART, at 115200-921600 baud, periodic MAVLink streams stop for
   good once a ground station downloads the parameters, while replies and
@@ -64,7 +80,9 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   delay: 3.8-6.8%, decaying to 0 before takeoff. Log 18 of 2026-12-05,
   same quad and same output settings, has none at arming. Log 25's
   logging restarted at the arming instant (below), which log 18's did
-  not. See whether it recurs when logging has run since boot.
+  not. Log 29 of 2026-12-11, logging since boot, had none from 25 s
+  after boot to the end, arming included. One flight; see whether it
+  stays away.
 - The Pico 2 dropped off USB twice on 2026-12-05 (evening, below): the
   firmware got through setup, then the board left USB until replugged.
   On 2026-12-06 it was replugged and a probe wired, and 120 closed-port
@@ -89,7 +107,8 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   `SERVO5_FUNCTION` 120 keeps it, and GP1 then carries the LED signal
   until it is set to 0. The flight wing's powered bench found
   its ESC lead on the LED connector (2026-11-27, later), and the flight
-  quad still stores `SERVO5_FUNCTION` 120 (2026-12-08, below).
+  quad still stores `SERVO5_FUNCTION` 120 (2026-12-08 and 2026-12-11,
+  below).
 - OneShot and output 8 at function 0 flew on the wing on 2026-12-05
   (below), and Andy reports its buzzer sounded in those flights.
   #35410's rate-thread part has run only on the bench: it needs OneShot
@@ -112,7 +131,8 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 - Open the dropped-sample print fix as its own upstream PR.
 - #35513's flash image has flown: the quad ran `autoacro.lua` from it
   in Loiter on 2026-12-08 (below), at 38-41% load against log 19's
-  30-40% with no script. AutoAcro's display itself has not flown.
+  30-40% with no script, and again in log 29 of 2026-12-11, where its
+  first run took 4.05 s. AutoAcro's display itself has not flown.
   #35552 ran on the quad at that boot: AutoAcro adds a table of 52
   parameters, and its first run took 3.4 s, where the bench took 19.9 s
   to load a script adding 52 without #35552. #35553 has run only on
@@ -128,7 +148,9 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   session needs the transmitter switched off for a minute with the
   antenna in its new place. A lower telemetry ratio would cut what is
   left either way. The level, `UBX2` magI/magQ, reads 130-145 with the
-  transmitter off.
+  transmitter off. Log 29 of 2026-12-11, transmitter on throughout and
+  the antenna on its arm, read 111-180 and flew on 15 satellites; its
+  105 s to a fix on the ground was not the receiver (below).
 - RXDELAY 3 has flown on RPI_UAVFC (2026-12-05, flights, below). On a
   Pico 2 it has run on the bench only (2026-12-05, evening): thirteen
   boots and a byte-for-byte read-back of the app. Laurel has not run it.
@@ -149,7 +171,8 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   (`EK3_SRC1_POSZ` 3) wandered 3 m on the ground against the baro's
   0.3 m on 2026-11-07, and up to about 30 m in flight on 2026-12-08
   (below). Fly RTL's landing again with `LAND_SPD_HIGH_MS` set or the
-  vertical defaults, and on baro height (`EK3_SRC1_POSZ` 1). Set
+  vertical defaults, and on baro height (`EK3_SRC1_POSZ` 1), though the
+  baro spread 4-5 m above 7.5 m/s in log 29 of 2026-12-11 (below). Set
   `LOG_DISARMED` 1 rather than 2, so a USB session does not stop the log
   until arming (2026-12-08). The PIO OSD on its fractional
   divider has not run in flight: the quad uses MSP DisplayPort
@@ -199,7 +222,10 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   the 82.5k R3 boards and now disagrees with the top-level README. The
   quad (`99F517D8`) read -4.0 A at a die temperature of 9.4 C and
   +0.1 A at 17.8 C on a cold boot on 2026-12-08, about 1.7 mV/C at
-  `BATT_AMP_PERVLT` 295, below the README's 2-3 mV/C.
+  `BATT_AMP_PERVLT` 295, below the README's 2-3 mV/C. Log 29 of
+  2026-12-11 read -0.5 A at 15-18 C before arming and -4.3 A at 8-10 C
+  after landing, the same slope, and its consumed total ended at
+  -305 mAh.
 - The quad's compass: its coupling to battery current fell by about a
   third between 2026-10-30 and 2026-10-31, so the refitted `COMPASS_MOT`
   now over-compensates. Find what changed on the airframe; once it is
@@ -214,9 +240,9 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   the heading -8.5 degrees cold and +20 warm, and failed the mag-field
   arming check. Throttle-based compensation (`COMPASS_MOTCT` 1) fitted the
   in-flight interference as well and is zero on the ground; not flown.
-- The OSD thread has 96 of 1504 bytes of stack free on 2026-12-05 and
-  2026-12-08, 104 before (`STAK`), with MSP DisplayPort in use. Not
-  investigated.
+- The OSD thread has 96 of 1504 bytes of stack free on 2026-12-05,
+  2026-12-08 and 2026-12-11, 104 before (`STAK`), with MSP DisplayPort
+  in use. Not investigated.
 - Upstream, not the port: Copter's pre-failsafe yaw reset is served from
   the GSF and fails the compass for the rest of the flight. On 2026-10-30
   it fired mid-flip as the GSF lost track and left the yaw 110 degrees
@@ -227,6 +253,81 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   the receiver: its bytes fell and its link quality restarted from 0,
   with no byte dropped on the PIO UART, while the transmitter was being
   handled. The others were not investigated.
+
+## 2026-12-11 - alpha3's first flight, and what AutoAcro still needs
+
+Log 29 is the quad's first flight on alpha3: `763b0cbc`,
+`alpha3-auto-acro`, which is alpha3 at `fc02224b89` with ten AutoAcro
+commits (Guided's rate control with a closed-loop climb rate, and angle
+boost made optional in two scripting calls), on ChibiOS `14e24abb1`. One
+flight of 121 s, all in Loiter, to 15 m, 14.6 m/s and 60 deg of pitch,
+with logging running from boot. AutoAcro's switch (RC7, Scripting1)
+never moved, so the ten commits did not run.
+
+| Check | Result |
+|---|---|
+| CRSF on PIOUART0 (SERIAL3) | link quality 98-100% armed; one 64-byte drop at 0.96 s, before the link was up, none after |
+| DShot600 with telemetry | no errors from 25 s after boot to the end, arming included |
+| Logging | no message dropped; the buffer never below 18 KB free |
+| Load | 40-41% in flight, 35% disarmed, as log 25; rate thread at 1600 Hz, worst step 0.9 ms |
+| EKF | no faults, test ratios 0.61 at most; GPS height within 0.4 m of its take-off value after landing |
+| Stacks | as log 25: OSD 96 bytes free, `c1_main` 536 |
+| Battery voltage | 25.3 V, 22.5 V under load |
+
+`018a24cb5b` has flown: the PIO UART carried the receiver's CRSF with
+its new buffer floors. `53f8dcbe51` has not, as only MAVLink's FTP and
+parameter code read `bw_in_bytes_per_second()`. Log 25's ESC error burst
+at arming did not recur with logging running since boot.
+
+GPS: with the transmitter on throughout and the ELRS antenna on its arm,
+the receiver's level (`UBX2` magI/magQ) read 111-180, against 183-255
+before the antenna moved. In flight 15 satellites, HDOP 0.88, speed
+accuracy 0.44 m/s median. On the ground it took 105 s to a 3D fix and
+175 s to the EKF origin, with 4-7 satellites, and the High GPS HDOP
+pre-arm held until at least 362 s. The level was normal throughout, so
+not the receiver; not investigated.
+
+The current input read -0.5 A disarmed at a die temperature of 15-18 C
+before arming and -4.3 A at 8-10 C after landing, so the consumed total
+ended at -305 mAh: the 1.7 mV/C of 2026-12-08 again.
+
+The baro agrees with the EKF's GPS height to 1.0 m (standard deviation)
+below 2.5 m/s, but spreads 4-5 m above 7.5 m/s, with two samples 11 m
+high at 12.5-15 m/s while GPS and the EKF agreed. It is not a clean
+speed-squared error.
+
+AutoAcro, from the script the log carries and the applet's journal
+(`../ap_lua/autoacro/JOURNAL.md`):
+
+- The card holds `autoacro.lua` at ap_lua `3099828`, the last commit of
+  2026-10-05, and a menu with `AUTA_SHOWS` (`deb98f4` or later). That
+  applet has flown nowhere. The Marmotts' last session, on 2026-10-05,
+  flew an earlier commit, and the fixes that session prompted (the
+  reposition chasing a climb, and drone 2 left 19 s in Guided after a
+  lost position) ran only in SITL.
+- Every parameter the applet, its modules, `vehicle_control` (the
+  ardupilot-dist copy; the card's is not in the log) and `crsf_helper`
+  read exists in this firmware but `PSC_JERK_NE`, renamed `PSC_NE_JERK`;
+  the card's maneuvers module must carry the rename, since it loaded.
+  Every binding they call exists but `fence:polygon_begin`,
+  `polygon_add_point` and `polygon_commit`, which only the show-box fence
+  uses: with `AUTA_FEN_ENAB` 1, the middle switch fails with "AutoAcro
+  error" while idle. Leave it at its default, 0.
+- The applet runs under `pcall`: an error resets it and hands back the
+  pilot's mode, rather than leaving Guided on its last rate target.
+  Dropping RC7 from high cancels a display, as does any mode change. The
+  display starts from Loiter, so cancel to Stabilize, Alt Hold or Acro,
+  which need no position.
+- Scripting runs on core 0 with the main loop, the EKF and logging, and
+  the rate loop on core 1, so a slow script cannot disturb attitude
+  control. But every figure and abort runs on the script's own tick,
+  which has not been measured flying on an RP2350. The journal's bench
+  estimate (2026-12-04) is 6-13 ms of core 0 for a 10000-instruction
+  tick, where the Marmotts ticked every 30 ms; this quad has
+  `SCR_VM_I_COUNT` 20000.
+- `FS_EKF_THRESH` is 0.8 here against the Marmotts' 1.1, at which their
+  split-S and Immelmanns tripped EKF failsafes (journal, 2026-10-05).
+  `FS_EKF_ACTION` 2 would switch to Alt Hold mid-figure.
 
 ## 2026-12-10, evening - #795 and #796 merged, #113 refreshed again
 
