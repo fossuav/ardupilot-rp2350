@@ -92,9 +92,12 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   AP_Math with a unit test, as `calculate_sinf_cosf_fast()`. The plan
   (`../ardupilot-pr-analysis/35358/`) builds it on `sincosf()`, with an
   RP2350 version of its own. alpha2 carries `bd5a581d84`, flown on
-  2026-12-05 and in log 25 of 2026-12-08. When the PR's head changes,
-  take it, and move the local commit "AP_HAL_ChibiOS: place the notch's
-  sine and cosine in SRAM on RP2350" to the new function's name.
+  2026-12-05 and in log 25 of 2026-12-08, and alpha3 carries it too
+  (`2cbaac1aac`), flown again in logs 29-32 of 2026-12-11. The PR's head
+  changed on 2026-12-09 to `520049281d`, `sincosf_fast()` in AP_Math,
+  which has not flown: take it into alpha3, and move the local commit
+  "AP_HAL_ChibiOS: place the notch's sine and cosine in SRAM on RP2350"
+  to the new function's name.
 - All four ESCs reported a burst of telemetry errors 0.8 s after arming
   in log 25 of 2026-12-08, with the motors still stopped in the arming
   delay: 3.8-6.8%, decaying to 0 before takeoff. Log 18 of 2026-12-05,
@@ -152,11 +155,13 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 - #35513's flash image has flown: the quad ran `autoacro.lua` from it
   in Loiter on 2026-12-08 (below), at 38-41% load against log 19's
   30-40% with no script, and again in log 29 of 2026-12-11, where its
-  first run took 4.05 s. AutoAcro's display itself has not flown.
-  #35552 ran on the quad at that boot: AutoAcro adds a table of 52
-  parameters, and its first run took 3.4 s, where the bench took 19.9 s
-  to load a script adding 52 without #35552. #35553 has run only on
-  the bench.
+  first run took 4.05 s. AutoAcro's figures flew from it in logs 30-32
+  of 2026-12-11 (below): a float loop alone, then two displays to their
+  ninth and tenth moves, at 92-93 Hz. #35552 ran on the quad at each of
+  those boots: AutoAcro adds a table of 52 parameters, and its first run
+  took 3.4 s on 2026-12-08 and 3.3-4.2 s on 2026-12-11, where the bench
+  took 19.9 s to load a script adding 52 without #35552. #35553 has run
+  only on the bench.
 - The quad's GPS is swamped by its ELRS receiver's telemetry, whose
   antenna is an inch from it (2026-12-09, below). That explains its
   reception varying from flight to flight, 6-12 satellites median in
