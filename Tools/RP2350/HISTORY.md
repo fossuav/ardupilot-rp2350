@@ -17,15 +17,24 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   needs the setting names of trunk's #581 and #793.
 - `alpha3-auto-acro` still reports "V4.8.0-rp2350-alpha2" until it is
   rebuilt on alpha3's version commits (2026-12-11, below).
-- AutoAcro's first display on an RP2350 (2026-12-11, below). First fly one
-  in Simulation on Hardware on COM15
-  (`Tools/scripts/sitl-on-hardware/sitl-on-hw.py --board RPI_UAVFC -v
-  copter`) with the card's scripts and the quad's `SCR_` settings, and
-  read the script's tick from `GUIA` and core 0's load from `PM`; the
-  physics runs on core 0 too, so that load is an upper bound. Then, on
-  the quad, read back the `AUTA_` parameters, which the log does not
-  carry, keep `AUTA_FEN_ENAB` 0, and fly single moves (`AUTA_MOVE`) high
-  up before a display.
+- AutoAcro on the quad (2026-12-11, below). Its first figure, a float
+  loop in log 30, measured the flying tick the bench was to estimate: 92
+  Hz, against the Marmotts' 24.5, at 34% core 0 load. Read back the
+  `AUTA_` parameters, which the log does not carry, keep `AUTA_FEN_ENAB`
+  0, and keep to single moves (`AUTA_MOVE`) high up until the height
+  below is settled.
+- With GPS height (`EK3_SRC1_POSZ` 3), a figure leaves the EKF's height
+  wrong by metres for 15 s or more (log 30, 2026-12-11, below): the GPS
+  lags a 6 g pull, EKF3 falls back to the baro with an offset that took
+  in the baro's error from the pull, and switches back onto a GPS
+  altitude still 11 m out. On baro height (`EK3_SRC1_POSZ` 1) the EKF
+  would fuse the baro's +19 m in the pull instead. Shield the baro from
+  the airflow, then choose. EKF3's side is upstream behaviour; candidate
+  rules ARCH-30 and ARCH-31 are in the aap repository's
+  `RULES_PROPOSED.md`.
+- To read figures in the detail the AutoAcro notes assume, log `ANG` and
+  `RATE` at the loop rate: `LOG_BITMASK` 442366 lacks bit 0, so they and
+  `XKF1` log at 10 Hz on the quad.
 - chibios-upstream: #792-#796 are merged and in #113's backport.
   #772 (Eric's RTC alarm fixes) has a comment on repeating alarms more
   than 366 days apart; take it with the next trunk refresh once it
@@ -251,6 +260,48 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   the receiver: its bytes fell and its link quality restarted from 0,
   with no byte dropped on the PIO UART, while the transmitter was being
   handled. The others were not investigated.
+
+## 2026-12-11, later - AutoAcro's first figure, and the height it left behind
+
+Log 30, same firmware as log 29 (`763b0cbc`): one float loop, `AUTA_MOVE`
+12, from Loiter at about 24 m above home. It entered at 17.0 m/s (17.2
+asked) and pulled 6.06 g at its peak, with no IMU clips; the applet's
+`ekf_gps_check.py` reads the EKF against GPS at -0.10 m/s mean over the
+flight. What looked like an EKF failsafe was the applet's own EKF/GPS
+health watch, which trips after 400 ms with a velocity, position or
+height test ratio at `FS_EKF_THRESH` (0.8 here). The firmware never
+failsafed.
+
+- The GPS lagged the pull. Going vertical at 156.75 s the EKF read 11.3
+  m/s up and 0.3 m/s across; the GPS read 0.8 up and 15.3 across, and
+  showed the climb about 0.5 s later. Best fit 0.4 s, still 4.2 m/s rms,
+  against the 0.12 s EKF3 assumes for an M10. Speed accuracy rose from
+  0.26 to 2.4 m/s with 15-18 satellites. The 6 g pull is beyond the
+  receiver's airborne 4 g model; that it is the cause is a hypothesis.
+- The velocity ratio passed 0.8 and peaked at 1.62; the watch tripped at
+  157.09 s, over the top. It rolled the quad upright in about 0.3 s, held
+  a level line with no loss of height, and handed back Loiter at 160.3 s.
+  At the Marmotts' 1.1 it would have tripped 0.4 s later.
+- Height step 1, 157.55 s, 5.0 m down: a second of failing ratios latched
+  EKF3's GPS accuracy bad ("GPS Glitch"), height fell back to the baro,
+  and the reset used an offset `calcFiltBaroOffset` had kept learning
+  while the baro read 6-7 m high in the 17 m/s run-up and up to 19 m high
+  in the pull. Replaying the filter on the logged baro predicts a reset to
+  20.77 m; the EKF went to 20.67.
+- Height step 2, 172.05 s, 12.7 m down: from 158.0 to 171.7 s GPS altitude
+  fell 25.0 m while its own Doppler gave 14.0 and the baro 13.2. "Glitch
+  cleared" judges velocity and horizontal position only, so EKF3 switched
+  back to GPS height and reset onto an altitude 11 m low. The quad, about
+  20 m up, read below its take-off height; it landed reading -7.4 m
+  against -1.5 m before take-off, while the baro returned to within
+  0.15 m. On 2026-12-08 GPS altitude went the other way, by about 30 m.
+
+The script ticked at 92 Hz (`GUIA`: median 10.9 ms, p90 19 ms), meeting
+its 10 ms ask where the Marmotts manage 24.5 Hz, so the quad flies
+AutoAcro at RealFlight's timing (97 Hz), and every angle gate fires where
+it does there. Core 0 ran at 34% over the display with no long loops,
+the rate thread's worst step was 0.9 ms, and no log data was dropped.
+`ThrustCal` read idle 0.07 g, 7.2 g per unit throttle, hover 0.128.
 
 ## 2026-12-11 - alpha3's first flight, and what AutoAcro still needs
 
