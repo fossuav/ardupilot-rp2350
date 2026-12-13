@@ -38,6 +38,94 @@ master; drop them from the stack and mark the README entry as merged.
 When a PR is updated, the branch keeps the version it has until the new
 head is taken, and the README says which version it carries.
 
+## Where the PRs live, and pushing to them
+
+#32995's head is on `davidbuzz/ardupilot`, branch
+`rp2350-v5-squashed-and-cleaned-and-rebased` (remote `davidbuzz`), not on
+andyp1per or origin; origin holds the alpha branches, and the follow-up
+PRs' heads are on andyp1per, one branch each.
+
+- A Claude session's push is refused by `.claude/githooks/pre-push`
+  without a grant, which matches the remote branch name and the remote:
+  ask for `/prepare-for-push rp2350-v5-squashed-and-cleaned-and-rebased
+  --remote davidbuzz`. `grant_push.py` needs a local branch of that name.
+- The local branch of that name is stale at `15126265c8`, checked out in
+  the worktree `../ardupilot-rp2350-usbfix` and an ancestor of tag
+  `rp2350-alpha2-7239862e`: leave it. To add to the PR, commit on a
+  scratch branch at the PR head and push it by refspec
+  (`<scratch>:rp2350-v5-squashed-and-cleaned-and-rebased`) from the main
+  checkout, as worktrees lack the untracked `.claude/` hooks. The grant's
+  summary then shows a FORCE line for the stale branch; the hook checks
+  the pushed commit.
+- A `--force-with-lease=<branch>:<sha>` needs the full SHA from
+  `git rev-parse`; a short one is refused as stale.
+- Other sessions work on the PR branch in the sibling clone
+  `../ardupilot-rpi` and may have unpushed commits there: fetch from it
+  before building on the PR, and do not move its branch. A reset there is
+  gated by this repository's grant, as the hook reads the token from
+  `$CLAUDE_PROJECT_DIR`: ask here with `--allow reset`.
+- ChibiOS pushes (#113 is `andyp1per/ChibiOS` `rp2350-clean-v7`; the
+  alpha pin is `fossuav/ChibiOS` `rp2350-releases`) go from the
+  submodule's own repository (`.git/modules/modules/ChibiOS`, or a
+  worktree of it) by URL, as it has no remotes for them and no pre-push
+  hook. The session's command hook still refuses any push without a live
+  grant, and `grant_push.py` takes only ArduPilot branch names, so each
+  ChibiOS push needs Andy's go-ahead and is made while a grant he typed is
+  live. That hook also matches push commands quoted inside heredoc text,
+  so write notes like this one with an editor.
+- Since the fold of 2026-12-11 the ChibiOS bump is in #32995's first
+  commit, so a #113 refresh means a bump commit on top until the next
+  fold. Commits under a bump pin the older ChibiOS, so a setting the new
+  ChibiOS needs goes in before the bump, beside the old one.
+- A fold that moves fixups back across many versions of a file (mcuconf,
+  the board hwdefs, `DEVELOPMENT.md`) conflicts at every step as a rebase.
+  The 2026-12-11 fold was built with `git commit-tree` from per-file
+  transforms instead (`../ardupilot-pr-analysis/32995/tools/fold-20261211/`).
+- Build the PR's bootloaders against the PR's ChibiOS pin, not the alpha
+  pin, which adds #115: detach at the PR commit, `git submodule update
+  modules/ChibiOS`, then switch back and update again.
+- After a ChibiOS bump waf rebuilds `libch.a` but may not relink the
+  vehicle: check the log for "Linking build/<board>/unpatched/arducopter",
+  and delete `unpatched/arducopter*` if it is missing.
+- The autotest runner finds its repository from its own path: copy
+  `.claude/skills/autotest` into a worktree to test that worktree's code.
+
+## How ArduPilot/ChibiOS#113 is kept
+
+#113's first, large commit is a backport of RP2350 support from
+chibios-upstream trunk; the commits after it are the changes only
+ArduPilot's fork needs. Andy, 2026-12-09: the fork should track upstream,
+with the ArduPilot-only delta small and visible.
+
+- A fix that trunk has, or should have, goes into the backport commit in
+  trunk's form, not as a commit on top. A bug that is also in trunk gets a
+  chibios-upstream PR; check whether one exists before fixing it only in
+  #113.
+- Trunk may fix a bug differently from a commit on top: check each one
+  against trunk's master, and move what trunk covers into the backport.
+- Before taking a trunk commit, check which files it touches. The
+  ARMv8-M-ML-ALT port stays on its March base, as trunk's later port needs
+  RT 8 (no `PORT_SETUP_CONTEXT` in RT 7.0.6), so trunk commits that touch
+  only that port do not apply (#786 is one).
+- ChibiOS stays a no-binary change on STM32: compare MatekH743, MatekF405,
+  MatekF765-Wing, MatekG474-Periph, MatekL431-Periph and the CubeOrange
+  bootloader with `--consistent-builds` (AP_Periph embeds the commit hash,
+  so compare within one run). ArduPilot's SPI behaviour does not change
+  unless only RP2350 is affected.
+
+What #113 holds now, and what trunk has that it does not take yet, is in
+HISTORY.md's open work.
+
+## Writing about the port
+
+Raspberry Pi verified the RP2350 at 200 MHz and 1.15 V, flash at 100 MHz,
+and told Andy privately (2026-12-08). It is not published: the RP2350's
+published rating is still 150 MHz, and the published 200 MHz verification
+is the RP2040's. Wherever the 200 MHz operating point is justified (board
+READMEs, `DEVELOPMENT.md`, PR descriptions, upstream PRs), say it was
+communicated privately and is not published, and that the published rating
+remains 150 MHz.
+
 ## Releases
 
 Releases are GitHub releases on fossuav/ardupilot-rp2350, with prebuilt
