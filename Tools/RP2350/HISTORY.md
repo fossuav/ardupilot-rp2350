@@ -12,10 +12,12 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   refreshed to chibios-upstream trunk `c018723beb`; the commits the flights
   of 2026-12-11 ran are folded in (2026-12-11, night, below). Its last
   commit, the PIO UART link speed for MAVLink, stays on its own until a
-  flight runs MAVLink on a PIO UART. #32995 itself is now `df393370a4`, a
-  bump of the pin to #113 `10d0d9291f` on top (2026-12-13, below), which
-  changes no firmware; alpha3 keeps pin `14e24abb1` until its next
-  restack, and the bump folds into #1 at the PR's next fold.
+  flight runs MAVLink on a PIO UART. #32995 itself is now `0ed0a32d2b`,
+  with two bumps of the pin on top: to #113 `10d0d9291f` (the RTC fixes,
+  no firmware change; 2026-12-13, below) and to `6809535eb3` (the ADC and
+  PAL fixes; 2026-12-13, evening, below). alpha3 keeps pin `14e24abb1`
+  until its next restack, and the bumps fold into #1 at the PR's next
+  fold.
 - `alpha3-auto-acro` still reports "V4.8.0-rp2350-alpha2" until it is
   rebuilt on alpha3's version commits (2026-12-11, below).
 - AutoAcro on the quad (2026-12-11, below). Its first figure, a float
@@ -56,11 +58,12 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   with bench tests: USB #744, #774 and #775 (endpoint zero, beside
   #32995's USB boot-stall fix), the system tick #746 and #765, RISC-V
   bootrom pointers #763 and EFL debug checks #766. From #113's fifth AI
-  review (2026-12-13, later, below), #817 (ADC DMA completion routed to
-  the allocating core) and #818 (PAL callback and parameter sampled
-  together) are open upstream, with #816 listing the SIO TX-end, I2C and
-  other SMP races for Eric: take each into the backport as it merges.
-  None reaches ArduPilot as #32995 places the drivers.
+  review, #817 (ADC DMA completion routed to the allocating core) and
+  #818 (PAL callback and parameter sampled together) merged and are in
+  the backport (2026-12-13, evening, below). Issue #816, the SIO TX-end,
+  I2C and other SMP races, is open for Eric; take each fix into the
+  backport as it merges. None of them reaches ArduPilot as #32995 places
+  the drivers.
 - #794 found that an overrun on the RP SSP drops the frame, so the RX
   DMA stays one short and the transfer hangs rather than completing.
   ArduPilot's fork now counts it in `spi_lld_abort()` (2026-12-10), but
@@ -68,12 +71,13 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   behaviour, not seen on hardware.
 - The refresh and the new boot sequence flew on 2026-12-11 (log 29,
   below): CRSF on a PIO UART, DShot, the battery voltage and arming. PWM
-  and the analog OSD have still not run in flight. COM15 runs alpha3
-  too; its Simulation-on-Hardware firmware and parameters are recorded
-  as backed up in
-  `../ardupilot-pr-analysis/32995/data/com15-backup/2026-12-09-before-refresh/`,
-  but on 2026-12-11 that directory was neither there nor in that
-  repository's history on this machine.
+  and the analog OSD have still not run in flight. COM15 runs #32995's
+  `0ed0a32d2b`, not alpha3 (2026-12-13, evening, below). Its
+  Simulation-on-Hardware firmware and parameters are backed up, untracked,
+  in
+  `../ardupilot-pr-analysis/32995/data/com15-backup/2026-12-09-before-refresh/`
+  on the bench PC; the note of 2026-12-11 that the directory was missing
+  does not hold there.
 - Issue #3 (alpha1, RPI_UAVFC): with a companion computer on SERIAL3, a
   PIO UART, at 115200-921600 baud, periodic MAVLink streams stop for
   good once a ground station downloads the parameters, while replies and
@@ -294,6 +298,40 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   the receiver: its bytes fell and its link quality restarted from 0,
   with no byte dropped on the PIO UART, while the transmitter was being
   handled. The others were not investigated.
+
+## 2026-12-13, evening - #817 and #818 into #113, #32995 bumped
+
+Eric merged chibios-upstream #817 and #818, so trunk `10f6810f2f` carries
+both. #113's backport now takes that commit's ADCv1, DMAv1 and GPIOv1
+drivers. From "RP2350: keep scheduler and DMA metadata XIP-safe" on,
+`rp_dma.c` and `rp_dma.h` are a three-way merge that keeps ArduPilot's
+guard against a channel of another controller inside #817's new
+`dmaChannelEnableInterruptOnCoreX()`. Against trunk, the merged files
+differ by ArduPilot's change alone, and `range-diff` shows only the
+backport changed, plus the XIP commit by context. #113 is `6809535eb3`,
+force-pushed over `10d0d9291f` (local `rp2350-113-v15`), and its
+description names the drivers.
+
+#32995 was fast-forwarded to `0ed0a32d2b`, "modules: update ChibiOS for
+the RP2350 ADC and PAL SMP fixes" (local `bump/32995-chibios817`). With
+`--consistent-builds` at both pins, the six STM32 targets of #113's rules
+and the RPI_UAVFC, Laurel and Pico2 bootloaders are byte-identical. RP2350
+Copter grows by 28 bytes on RPI_UAVFC and Laurel and by 32 on Pico2, as
+its ADC and PAL callbacks are on.
+
+COM15 ran it on the bench, loaded by `uploader.py`. It reports
+`0ed0a32d` with ChibiOS `6809535e`. The MCU temperature, which reaches
+AnalogIn through the ADC driver #817 changed, updated throughout at
+26.9-27.1 C, against 25.3-25.6 C on alpha3 `f45d099a` before. The load
+read 17.0-18.3%, against 16.9-17.8%, and no internal error was raised.
+That compares against alpha3, not the previous pin, so it shows the
+refresh runs, not what it changes. No PAL line event runs in COM15's
+configuration. `autoacro.lua` fails to load for lack of memory, because
+#32995 has no flash images (#35513), so its `AUTA_*` parameters are
+absent. Free memory read 77.6-78.8 KB, against 88.1-89.3 KB on
+alpha3. COM15 was left on `0ed0a32d`. Its parameters before the load
+are kept, untracked, as
+`../ardupilot-pr-analysis/32995/data/com15-backup/params-2026-12-13-before-0ed0a32d.txt`.
 
 ## 2026-12-13, later - #113's fifth AI review, chibios-upstream #816-#818
 
