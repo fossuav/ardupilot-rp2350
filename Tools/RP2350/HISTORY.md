@@ -55,7 +55,12 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   more RP commits on trunk since `c018723beb` wait for a full refresh
   with bench tests: USB #744, #774 and #775 (endpoint zero, beside
   #32995's USB boot-stall fix), the system tick #746 and #765, RISC-V
-  bootrom pointers #763 and EFL debug checks #766.
+  bootrom pointers #763 and EFL debug checks #766. From #113's fifth AI
+  review (2026-12-13, later, below), #817 (ADC DMA completion routed to
+  the allocating core) and #818 (PAL callback and parameter sampled
+  together) are open upstream, with #816 listing the SIO TX-end, I2C and
+  other SMP races for Eric: take each into the backport as it merges.
+  None reaches ArduPilot as #32995 places the drivers.
 - #794 found that an overrun on the RP SSP drops the frame, so the RX
   DMA stays one short and the transfer hangs rather than completing.
   ArduPilot's fork now counts it in `spi_lld_abort()` (2026-12-10), but
@@ -289,6 +294,27 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   the receiver: its bytes fell and its link quality restarted from 0,
   with no byte dropped on the PIO UART, while the transmitter was being
   handled. The others were not investigated.
+
+## 2026-12-13, later - #113's fifth AI review, chibios-upstream #816-#818
+
+AP-Review re-read #113 at `10d0d9291f` (COMMENT): the RTC item closed, and
+five SMP races and seven minor items in the backported RP drivers, all in
+code identical to trunk's master. #32995 runs RT SMP, but uses each driver
+from one core, checked in its source: the UART threads and AnalogIn on
+core 0 (the ESC telemetry UART, begun from the rate thread on core 1, only
+receives), I2C0 and I2C1 pinned to core 0 by the core table, PAL events
+attached on the affinity core, GPT off. So none reaches it.
+
+Fixes went upstream first, as #113's rules ask. Drafts for all five, each
+given Codex cold reads, narrowed to two PRs: #817 enables the ADC's DMA
+interrupts for the allocating core (HAL and XHAL, with a new `rp_dma.h`
+helper) and #818 samples a PAL line's callback and parameter together
+(HAL and XHAL). The SIO TX-end race, where porting XHAL's owning-core model
+from #778 trades the race for a hang on a short write from core 1, the I2C
+handler races and the I2C start failure, whose fixes each opened another
+problem in review, are in issue #816 for Eric with the rest. Local
+branches and the dropped drafts are in `../chibios-upstream-smp`. The reply
+on #113 says where each item went.
 
 ## 2026-12-13 - chibios-upstream #802 into #113, #32995 bumped
 
