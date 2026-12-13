@@ -12,7 +12,10 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   refreshed to chibios-upstream trunk `c018723beb`; the commits the flights
   of 2026-12-11 ran are folded in (2026-12-11, night, below). Its last
   commit, the PIO UART link speed for MAVLink, stays on its own until a
-  flight runs MAVLink on a PIO UART.
+  flight runs MAVLink on a PIO UART. #32995 itself is now `df393370a4`, a
+  bump of the pin to #113 `10d0d9291f` on top (2026-12-13, below), which
+  changes no firmware; alpha3 keeps pin `14e24abb1` until its next
+  restack, and the bump folds into #1 at the PR's next fold.
 - `alpha3-auto-acro` still reports "V4.8.0-rp2350-alpha2" until it is
   rebuilt on alpha3's version commits (2026-12-11, below).
 - AutoAcro on the quad (2026-12-11, below). Its first figure, a float
@@ -46,10 +49,13 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 - To read figures in the detail the AutoAcro notes assume, log `ANG` and
   `RATE` at the loop rate: `LOG_BITMASK` 442366 lacks bit 0, so they and
   `XKF1` log at 10 Hz on the quad.
-- chibios-upstream: #792-#796 are merged and in #113's backport.
-  #772 (Eric's RTC alarm fixes) has a comment on repeating alarms more
-  than 366 days apart; take it with the next trunk refresh once it
-  merges.
+- chibios-upstream: #792-#796, and Eric's RTC alarm fixes #772 and #802,
+  are merged and in #113's backport (#802 answered the comment on
+  repeating alarms more than 366 days apart; 2026-12-13, below). Seven
+  more RP commits on trunk since `c018723beb` wait for a full refresh
+  with bench tests: USB #744, #774 and #775 (endpoint zero, beside
+  #32995's USB boot-stall fix), the system tick #746 and #765, RISC-V
+  bootrom pointers #763 and EFL debug checks #766.
 - #794 found that an overrun on the RP SSP drops the frame, so the RX
   DMA stays one short and the transfer hangs rather than completing.
   ArduPilot's fork now counts it in `spi_lld_abort()` (2026-12-10), but
@@ -159,7 +165,14 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   those boots: AutoAcro adds a table of 52 parameters, and its first run
   took 3.4 s on 2026-12-08 and 3.3-4.2 s on 2026-12-11, where the bench
   took 19.9 s to load a script adding 52 without #35552. #35553 has run
-  only on the bench.
+  only on the bench. #35513 was restacked on 2026-12-12 as `9661e576e5`
+  (below); its image code is unchanged, and the next alpha restack takes
+  that head with #35553 at `1e99891943`.
+- #35637, EKF3 GPS velocity deweighting at high g (`EK3_OPTIONS` bit 4,
+  `GpsHighGDeweight`), came from logs 29-32 and is open at `d768eba227`
+  (2026-12-12, below). It is not in alpha3: carry it in and fly it with
+  `EK3_OPTIONS` 16, `EK3_VEL_I_GATE` 500 and `FS_EKF_THRESH` 0.8 for a
+  like-for-like with log 30. Record: `../ardupilot-pr-analysis/35637/`.
 - The quad's GPS is swamped by its ELRS receiver's telemetry, whose
   antenna is an inch from it (2026-12-09, below). That explains its
   reception varying from flight to flight, 6-12 satellites median in
@@ -276,6 +289,45 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   the receiver: its bytes fell and its link quality restarted from 0,
   with no byte dropped on the PIO UART, while the transmitter was being
   handled. The others were not investigated.
+
+## 2026-12-13 - chibios-upstream #802 into #113, #32995 bumped
+
+Eric Molitor's chibios-upstream #802 merged, re-arming an RTCv2 repeating
+alarm whose next match is over a year away, such as 29 February, where the
+driver left it disarmed. It answers Andy's comment on #772 and was
+AP-Review's only open item on #113, whose verdict had been COMMENT since
+2026-12-10. #113's backport now takes trunk's RTCv1 and RTCv2 drivers of
+`0931003ebb` (#772 and #802), byte-for-byte, swapped into all ten commits
+with `commit-tree`; the backport's message and the PR description name
+them, and nothing else changed. #113 is `10d0d9291f`, force-pushed over
+`950c2395b` (local `rp2350-113-v14`).
+
+#32995 was fast-forwarded to `df393370a4` with "modules: update ChibiOS for
+the RP2350 RTC alarm fixes" (local `bump/32995-chibios802`). ArduPilot
+builds with `HAL_USE_RTC` off, so the PR's head at both pins gave
+byte-identical RPI_UAVFC, Laurel and Pico2 Copter and bootloaders,
+MatekH743, MatekF405, MatekF765-Wing, MatekG474-Periph, MatekL431-Periph
+and the CubeOrange bootloader (`--consistent-builds`). alpha3 and the
+alpha pin are unchanged. Detail: `../ardupilot-pr-analysis/32995/`.
+
+## 2026-12-12 - #35637 reviewed and renamed, #35513 restacked
+
+#35637 (`../ardupilot-pr-analysis/35637/`): AP-Review's first round
+(COMMENT, five findings) was answered at `30dad5fa97`. The term now
+applies only when every axis the velocity check tests holds the GPS's
+velocity; it sits behind `EK3_FEATURE_GPS_HIGH_G_DEWEIGHT`, off on 1 MB
+boards; the clip time expires on every IMU frame; `test.Copter.Replay`
+gains a case with an IMU 2 clip that fails three ways when broken. Then it
+was renamed to `GpsHighGDeweight` ("Deweight GPS at high g"), its members
+grouped in a `gpsHighG` struct, as `d768eba227`. Replaying logs 29-32
+through the old and new heads gives identical EKF output, so the
+2026-12-11 replay figures stand.
+
+#35513 (`../ardupilot-pr-analysis/35513/`) was restacked as `9661e576e5` on
+master `5e0714da7e`, its first seven commits the current heads of #35553,
+#35554 and #35552. With images off its own 14 commits change no firmware,
+checked commit by commit; the SITL flash emulation needed guarding for
+that, and its file handling was tightened after cold reads.
 
 ## 2026-12-11, night - #32995 folded after the flights
 
