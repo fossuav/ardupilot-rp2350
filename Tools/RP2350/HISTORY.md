@@ -61,9 +61,11 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   review, #817 (ADC DMA completion routed to the allocating core) and
   #818 (PAL callback and parameter sampled together) merged and are in
   the backport (2026-12-13, evening, below). Issue #816, the SIO TX-end,
-  I2C and other SMP races, is open for Eric; take each fix into the
-  backport as it merges. None of them reaches ArduPilot as #32995 places
-  the drivers.
+  I2C, PWM and other SMP races, is assigned to Eric (2026-12-13, night,
+  below); take each fix into the backport as it merges. None of them
+  reaches ArduPilot as #32995 places the drivers. Taking trunk's #241
+  into #113 would need `port_lock()` removed from ArduPilot's
+  `c1_main()` in step.
 - #794 found that an overrun on the RP SSP drops the frame, so the RX
   DMA stays one short and the transfer hangs rather than completing.
   ArduPilot's fork now counts it in `spi_lld_abort()` (2026-12-10), but
@@ -298,6 +300,36 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   the receiver: its bytes fell and its link quality restarted from 0,
   with no byte dropped on the PIO UART, while the transmitter was being
   handled. The others were not investigated.
+
+## 2026-12-13, night - #113's sixth AI review
+
+AP-Review re-read #113 at `6809535eb3` (COMMENT): #817 and #818 closed
+their items, and it raised two new should-fix items, neither of which
+reaches ArduPilot.
+
+- RT's SMP startup lock: the older ARMv8-M-ML-ALT port #113 carries
+  takes no kernel spinlock in `port_init()` or `__port_smp_init()`, so
+  core 1 can join the shared registry unlocked and its `chSysUnlock()`
+  can free a lock core 0 holds. Trunk fixed it in #241 (`c837b6c522`,
+  2026-08-18), which #113 leaves out because it also changes the ARMv7-M
+  port, `chinstances.c` and `chsys.c`, so STM32 output. ArduPilot's
+  `rp2350/c1_main.c` waits for core 0 to leave `chSysInit()` and holds
+  `port_lock()` across `chInstanceObjectInit(&ch1, ...)`. If #113 ever
+  takes #241, that `port_lock()` must go in the same change, or core 1
+  deadlocks on the spinlock #241 takes for it.
+- PWMv1's shared wrap vector, enabled in each starting core's NVIC, can
+  run a slice's wrap callback twice. ArduPilot's generated RP2350
+  `PWMConfig`s have no callbacks and nothing enables a notification, so
+  the interrupt never fires.
+
+Its new minor items: the circular ADC stop race and the PAL stale edge
+were already on chibios-upstream #816. The clock sequence counter
+(`RP_CLOCK_DYNAMIC`, which ArduPilot leaves off) and the I2C deadline
+overrun (a timeout up to 10-100 us late) were added to #816 in a comment,
+with the PWM vector. #816 was assigned to Eric the same day, with the
+maintainers' direction for each item: assertions and documentation for
+SIO, XHAL's locked service for I2C, the ADC races fixed as bugs, and PRs
+one driver at a time. The reply on #113 gives both reasons.
 
 ## 2026-12-13, evening - #817 and #818 into #113, #32995 bumped
 
