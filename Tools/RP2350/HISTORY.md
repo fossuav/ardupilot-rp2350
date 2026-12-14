@@ -300,6 +300,39 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   the receiver: its bytes fell and its link quality restarted from 0,
   with no byte dropped on the PIO UART, while the transmitter was being
   handled. The others were not investigated.
+- SmartAudio on an RP2350 half-duplex port answers only with
+  `VTX_OPTIONS` bit 4 (the leading zero byte), which Betaflight always
+  sends there. Candidate: default the zero byte on for a port whose line
+  rests low, or document it for RPI_UAVFC. Not started.
+- COM15's IMU stopped initialising on 2026-12-14 after its flash was
+  written back over SWD, and came back only with a reflash; the cause is
+  not known (below).
+
+## 2026-12-14 - SmartAudio with #35191 and #35670 on COM15
+
+alpha3 plus #35191, master's `32ffe97233` and #35670 (`5561ddb638`, branch
+`tmp/alpha3-vtx-35191-35670`, not pushed) on COM15 with its analog
+SmartAudio v2 VTX on SERIAL4. Details in
+`../ardupilot-pr-analysis/32995/bench-2026-12-14.md`.
+
+- No build answered at first, alpha1 to alpha3 and the 2026-10-27
+  release included: `VTX_OPTIONS` was 0, and on the half-duplex PIO UART
+  the line rests low, so without the leading zero byte the VTX never sees
+  the first start bit. Betaflight on the same pins read the VTX at once;
+  it always sends the zero byte. The 2026-10-28 runs had used
+  `VTX_OPTIONS` 17.
+- With `VTX_OPTIONS` 17 the test build read the VTX at boot and every
+  step of the 2026-10-28 sequence (channel, pit mode off and on, 25, 200
+  and 25 mW) was confirmed in 0.3-1.4 s, with the same byte counts as on
+  2026-10-28. #35191 did not save the VTX's report over unset
+  `VTX_BAND`/`VTX_POWER`.
+- The flash was dumped and written back over SWD around the Betaflight
+  run. The IMU then failed to initialise on every boot from the next
+  reboot, through a power cycle and on alpha3 too, until Andy reflashed
+  alpha3, which wiped the settings; they were restored over MAVLink.
+  Andy's rule since: settings only over MAVLink, never from a flash dump
+  (BENCH.md). COM15 is on alpha3 `ffcb473c` with the 2026-12-13
+  parameters, SmartAudio off.
 
 ## 2026-12-13, night - #113's sixth AI review
 
