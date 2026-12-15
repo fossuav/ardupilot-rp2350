@@ -176,9 +176,11 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   those boots: AutoAcro adds a table of 52 parameters, and its first run
   took 3.4 s on 2026-12-08 and 3.3-4.2 s on 2026-12-11, where the bench
   took 19.9 s to load a script adding 52 without #35552. #35553 has run
-  only on the bench. #35513 was restacked on 2026-12-12 as `9661e576e5`
-  (below); its image code is unchanged, and the next alpha restack takes
-  that head with #35553 at `1e99891943`.
+  only on the bench. #35552, #35553 and #35554 merged on 2026-12-15 at
+  the heads #35513 carried, and #35513 was rebased onto master
+  `b8362e4470` as `518c2c82c6`, its own 14 commits unchanged
+  (`../ardupilot-pr-analysis/35513/`). The next alpha restack takes the
+  three from master and #35513 at that head.
 - #35637, EKF3 GPS velocity deweighting at high g (`EK3_OPTIONS` bit 4,
   `GpsHighGDeweight`), came from logs 29-32 and is open at `d768eba227`
   (2026-12-12, below). It is not in alpha3: carry it in and fly it with
