@@ -12,12 +12,14 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   refreshed to chibios-upstream trunk `c018723beb`; the commits the flights
   of 2026-12-11 ran are folded in (2026-12-11, night, below). Its last
   commit, the PIO UART link speed for MAVLink, stays on its own until a
-  flight runs MAVLink on a PIO UART. #32995 itself is now `0ed0a32d2b`,
-  with two bumps of the pin on top: to #113 `10d0d9291f` (the RTC fixes,
-  no firmware change; 2026-12-13, below) and to `6809535eb3` (the ADC and
-  PAL fixes; 2026-12-13, evening, below). alpha3 keeps pin `14e24abb1`
-  until its next restack, and the bumps fold into #1 at the PR's next
-  fold.
+  flight runs MAVLink on a PIO UART. #32995 itself is now `434ef2238d`,
+  102 commits rebased onto master `b8362e4470` on 2026-12-15 (identical
+  patches; `../ardupilot-pr-analysis/32995/`), its two bumps of the pin
+  still on top: to #113 `10d0d9291f` (the RTC fixes, no firmware change;
+  2026-12-13, below) and to `6809535eb3` (the ADC and PAL fixes;
+  2026-12-13, evening, below). alpha3 keeps pin `14e24abb1` until its next
+  restack, which takes the new base and with it #35552-#35554 from master,
+  and the bumps fold into #1 at the PR's next fold.
 - `alpha3-auto-acro` still reports "V4.8.0-rp2350-alpha2" until it is
   rebuilt on alpha3's version commits (2026-12-11, below).
 - AutoAcro on the quad (2026-12-11, below). Its first figure, a float
