@@ -8,18 +8,15 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 
 ## Open work
 
-- alpha3 carries #32995's head `9425ed47f6`, 100 commits, with #113
-  refreshed to chibios-upstream trunk `c018723beb`; the commits the flights
-  of 2026-12-11 ran are folded in (2026-12-11, night, below). Its last
+- alpha3 carries #32995's head `434ef2238d`, 102 commits on master
+  `b8362e4470` (2026-12-15, below), its two bumps of the pin on top: to
+  #113 `10d0d9291f` (the RTC fixes, no firmware change; 2026-12-13, below)
+  and to `6809535eb3` (the ADC and PAL fixes; 2026-12-13, evening, below).
+  The bumps fold into #1 at the PR's next fold. alpha3's pin is
+  `6d91505ce6`, #115 on `6809535eb3`. The commits the flights of
+  2026-12-11 ran are folded in (2026-12-11, night, below). Its last
   commit, the PIO UART link speed for MAVLink, stays on its own until a
-  flight runs MAVLink on a PIO UART. #32995 itself is now `434ef2238d`,
-  102 commits rebased onto master `b8362e4470` on 2026-12-15 (identical
-  patches; `../ardupilot-pr-analysis/32995/`), its two bumps of the pin
-  still on top: to #113 `10d0d9291f` (the RTC fixes, no firmware change;
-  2026-12-13, below) and to `6809535eb3` (the ADC and PAL fixes;
-  2026-12-13, evening, below). alpha3 keeps pin `14e24abb1` until its next
-  restack, which takes the new base and with it #35552-#35554 from master,
-  and the bumps fold into #1 at the PR's next fold.
+  flight runs MAVLink on a PIO UART.
 - `alpha3-auto-acro` still reports "V4.8.0-rp2350-alpha2" until it is
   rebuilt on alpha3's version commits (2026-12-11, below).
 - AutoAcro on the quad (2026-12-11, below). Its first figure, a float
@@ -311,6 +308,37 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 - COM15's IMU stopped initialising on 2026-12-14 after its flash was
   written back over SWD, and came back only with a reflash; the cause is
   not known (below).
+
+## 2026-12-15 - restacked on #32995 rebased onto master
+
+#35552, #35553 and #35554 merged overnight, and #32995 was rebased onto
+master `b8362e4470` as `434ef2238d` (102 commits, identical patches;
+`../ardupilot-pr-analysis/32995/`). alpha3 was restacked onto it: its 123
+commits above #32995 replayed onto `434ef2238d` as 116, with none
+conflicting.
+
+- The seven commits of #35552-#35554 dropped, as master has them.
+- #35513 taken at `518c2c82c6` in place of the version of 2026-12-08: four
+  of its 14 commits differ (the SITL flash emulation, the Lua state, the
+  image autotest and the collection change), the rest identical.
+- The pin commit rebuilt for a new alpha pin, `6d91505ce6`: #115's one
+  commit (`14e24abb12`'s) cherry-picked onto `6809535eb3`, local ChibiOS
+  branch `rp2350-alpha-pin-20261215`. It does not descend from the old pin
+  `14e24abb12`, which `fossuav/ChibiOS` `rp2350-releases` holds.
+- The other 111 commits identical by `git range-diff`.
+
+COM15 on the restack (`ec8e06d2`, RPI_UAVFC Copter 1,435,464 bytes, no
+warnings), against alpha3 `ffcb473c` with the same parameters:
+
+| | alpha3 `ffcb473c` | restack `ec8e06d2` |
+|---|---|---|
+| Parameters | 1239 | 1239, none changed but boot calibration |
+| Load | 16.7-17.4% | 17.2-17.9% |
+| Free memory | 89,336 B | 89,328 B |
+| Lua | - | image of 8/8 files, 371 KB, reused on the next boot |
+
+AutoAcro loaded on both boots, the IMU came up after a soft reboot, and the
+pre-arm messages were the same set as on `ffcb473c`.
 
 ## 2026-12-14 - SmartAudio with #35191 and #35670 on COM15
 
