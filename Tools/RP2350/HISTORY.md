@@ -324,7 +324,9 @@ conflicting.
 - The pin commit rebuilt for a new alpha pin, `6d91505ce6`: #115's one
   commit (`14e24abb12`'s) cherry-picked onto `6809535eb3`, local ChibiOS
   branch `rp2350-alpha-pin-20261215`. It does not descend from the old pin
-  `14e24abb12`, which `fossuav/ChibiOS` `rp2350-releases` holds.
+  `14e24abb12`, so that is tagged `rp2350-alpha3-pin-20261210` on
+  `fossuav/ChibiOS` and `rp2350-releases` was moved to `6d91505ce6`
+  before alpha3 was force-pushed as `c2f0e9d2ed` (from `ba345ce4bb`).
 - The other 111 commits identical by `git range-diff`.
 
 COM15 on the restack (`ec8e06d2`, RPI_UAVFC Copter 1,435,464 bytes, no
