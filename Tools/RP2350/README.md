@@ -154,6 +154,28 @@ then prints the `gh release create` command; write the notes first:
 Publishing is a separate, deliberate step: a release is public the moment
 it is created, and `gh` creates the tag on GitHub without a local push.
 
+## Recording a flight
+
+A flight of an alpha build is recorded in up to three places, kept current
+together:
+
+1. HISTORY.md here, on the release branch (`ArduPilot-4.8-rp2350-alphaN`,
+   not `alphaN-auto-acro`): a dated entry, and the open work brought up to
+   date. Edit it in a scratch `git worktree` of that branch so the working
+   checkout is left alone, commit as `Tools: record ...`, and remove the
+   worktree.
+2. For AutoAcro flights, `../ap_lua/autoacro/JOURNAL.md` (a dated entry,
+   appended) and `plan.md` (the status block and open items), commit prefix
+   `autoacro:`. Analyse those logs by `../ap_lua/autoacro/CLAUDE.md`,
+   "Reading the logs", with its `analysis/` tools, `ekf_gps_check.py` first.
+3. `../ardupilot-pr-analysis/<PR>/README.md` for every PR the build carries
+   whose code the flight ran, with that PR's row in the index there. Check
+   that the alpha carries the PR's head by `git patch-id` before saying its
+   code flew, and look in that repository first for what is already known.
+
+Logs are named by number and `STAT_BOOTCNT`, never by path. Nothing is pushed
+without Andy.
+
 ## CI
 
 Upstream's workflows stay in `.github/workflows` unchanged, but are turned
