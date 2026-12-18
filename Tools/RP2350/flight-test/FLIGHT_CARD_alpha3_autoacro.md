@@ -100,8 +100,8 @@ On every flight:
 - `EK3_SRC1_POSZ` 3, as on 2026-12-11;
 - `AUTA_FEN_ENAB` 0, `AUTA_SHOWS` 1, `AUTA_START_W` 0, and every other
   `AUTA_` parameter as log 30 flew it;
-- `LOG_BITMASK` as the ground check decides, `LOG_FILE_RATEMAX` 100 (the
-  board default) and `LOG_DISARMED` 1.
+- `LOG_BITMASK` 442366, `LOG_FILE_RATEMAX` 100 (the board default) and
+  `LOG_DISARMED` 1.
 
 Reboot after changing any of these.
 
@@ -113,18 +113,12 @@ As found: `EK3_OPTIONS` `____` `FLIGHT_OPTIONS` `____`
 - [ ] Messages report `V4.8.0-rp2350-alpha3 (8346ad8e)`, ChibiOS `6d91505c`
 - [ ] AutoAcro loads without error (first run 3.3-4.2 s on 2026-12-11)
 - [ ] RC7 low; RC, modes and the e-stop switch respond correctly
-- [ ] With `LOG_BITMASK` 442366, arm props-off for 30 s, disarm, pull the log
-- [ ] Set 442367 (bit 0, ATTITUDE_FAST, added), reboot, arm for 30 s, pull the log
-- [ ] In the second log, `ANG` at about 200 Hz and `RATE` at about 500 Hz
-- [ ] `DSF.Dp` 0 and `RTDT.dtMax` under 1 ms in both logs; `RPLD.C1` within 5 points of the first
+- [ ] Arm props-off for 30 s, disarm, pull the log: `DSF.Dp` 0, `RTDT.dtMax` under 1 ms
 
-Bit 0 is what gives `ANG` and `RATE` at the loop rate, as the AutoAcro
-notes assume. The rate thread logs `RATE` and the PIDs from core1. If bit
-0 drops log data or costs core1 more than 5 points, try 438271 (bit 0 with
-PID logging, 4096, removed). If that also fails, keep 442366 and accept
-`ANG`, `RATE` and `XKF1` at 10 Hz.
-
-Bitmask flown: `______`
+No `LOG_BITMASK` bit 0 on this quad (2026-12-18): its microSD's SPI path
+is too slow for fast attitude logging, so `ANG`, `RATE` and `XKF1` log at
+10 Hz, and a test that needs them faster, such as bit 4 in Guided's rate
+path, flies on a different quad.
 
 ## Take-off, every flight
 
