@@ -17,8 +17,17 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   2026-12-11 ran are folded in (2026-12-11, night, below). Its last
   commit, the PIO UART link speed for MAVLink, stays on its own until a
   flight runs MAVLink on a PIO UART.
-- `alpha3-auto-acro` still reports "V4.8.0-rp2350-alpha2" until it is
-  rebuilt on alpha3's version commits (2026-12-11, below).
+- `alpha3-auto-acro` is `8346ad8e55`: alpha3 `4c6bce5909` with the ten
+  AutoAcro commits logs 29-32 flew, #35637 at its head `d768eba227`
+  (patch-ids match), and six local commits of 2026-12-13 for
+  `FLIGHT_OPTIONS` bit 4, which have no PR. It reports
+  "V4.8.0-rp2350-alpha3". Logs 34 and 35 flew it (2026-12-18, below).
+- `FLIGHT_OPTIONS` bit 4 also acts in Guided whenever a script flies rate
+  targets, as AutoAcro's figures do, since that path integrates the
+  attitude target the option rotates; its commit message's list of modes
+  leaves Guided out. It ran in log 34 at small size and was on, unmeasured,
+  through log 35's display (2026-12-18, below). Record:
+  `../ardupilot-pr-analysis/pending-yaw-absorb/`.
 - AutoAcro on the quad (2026-12-11, below). Its first figure, a float
   loop in log 30, measured the flying tick the bench was to estimate: 92
   Hz, against the Marmotts' 24.5, at 34% core 0 load. Logs 31 and 32
@@ -26,14 +35,21 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   1000 and `FS_EKF_THRESH` 1.1, field test settings to return to 500 and
   0.8 (with a reboot, as the applet reads the threshold at load). Keep
   `AUTA_FEN_ENAB` 0, and start a display 40 m or more up: it loses 13-16
-  m from its start to the Immelmann's entry.
+  m from its start to the Immelmann's entry. Log 35 (2026-12-18, below)
+  flew the display to move 13 with the gate back at 500 and #35637 on,
+  but `FS_EKF_THRESH` still 1.1, and aborted at LoopSpin's 18 m height gate
+  after the Split-S's GPS glitch stepped the EKF height down; it had
+  started at 31.6 m.
 - AutoAcro has no wind estimate on the quad, as `EK3_DRAG_MCOEF` is 0.
   Logs 29-32 fit 0.29-0.31 (2026-12-11, evening, below); the Marmotts
   flew 0.20-0.22 from 2026-09-28 with clean EKF-against-GPS. Setting 0.30
   is a change to the EKF; fly it first outside a display.
 - The applet calls `ahrs:wind_estimate()`, which this branch keeps as a
   shim for `get_wind()` with a warning that repeats every 10 s; the
-  SmallFastDrone fork has no `get_wind()`. Fix it in the applet.
+  SmallFastDrone fork has no `get_wind()`. Fix it in the applet. The
+  warning is set as a scripting error, which the scripting pre-arm check
+  reports ("PreArm: Scripting: ahrs:wind_estimate Use get_wind", log 35),
+  so after a display the quad does not arm again until rebooted.
 - With GPS height (`EK3_SRC1_POSZ` 3), a figure leaves the EKF's height
   wrong by metres for 15 s or more (log 30, 2026-12-11, below): the GPS
   lags a 6 g pull, EKF3 falls back to the baro with an offset that took
@@ -46,7 +62,10 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   boot fixed 12 m high, the EKF's origin took it, and the EKF read about
   10 m low through the display (2026-12-11, evening, below). Before
   arming, watch the height on the ground for a minute and arm only once
-  it holds.
+  it holds. Log 35 repeated log 30's pattern after its Split-S: -3.5 m at
+  the glitch, up to 9 m low for 9 s on the baro, +8.5 m at "Glitch
+  cleared". On the ground in log 34 GPS altitude walked 4.2 and 4.6 m with
+  its vertical speed near zero and the baro flat (2026-12-18, below).
 - To read figures in the detail the AutoAcro notes assume, log `ANG` and
   `RATE` at the loop rate: `LOG_BITMASK` 442366 lacks bit 0, so they and
   `XKF1` log at 10 Hz on the quad.
@@ -182,9 +201,12 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   three from master and #35513 at that head.
 - #35637, EKF3 GPS velocity deweighting at high g (`EK3_OPTIONS` bit 4,
   `GpsHighGDeweight`), came from logs 29-32 and is open at `d768eba227`
-  (2026-12-12, below). It is not in alpha3: carry it in and fly it with
-  `EK3_OPTIONS` 16, `EK3_VEL_I_GATE` 500 and `FS_EKF_THRESH` 0.8 for a
-  like-for-like with log 30. Record: `../ardupilot-pr-analysis/35637/`.
+  (2026-12-12, below). It is not in alpha3 but is in `alpha3-auto-acro`,
+  and flew with the option on in logs 34 and 35 (2026-12-18, below): in
+  replay, without it log 35's Split-S would have read a velocity test
+  ratio of 3.90 instead of 0.54. The like-for-like with log 30, its float
+  loop alone at `EK3_VEL_I_GATE` 500 and `FS_EKF_THRESH` 0.8, is still to
+  fly. Record: `../ardupilot-pr-analysis/35637/`.
 - The quad's GPS is swamped by its ELRS receiver's telemetry, whose
   antenna is an inch from it (2026-12-09, below). That explains its
   reception varying from flight to flight, 6-12 satellites median in
@@ -222,10 +244,11 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   vertical defaults, and on baro height (`EK3_SRC1_POSZ` 1), though the
   baro spread 4-5 m above 7.5 m/s in log 29 of 2026-12-11 (below). Set
   `LOG_DISARMED` 1 rather than 2, so a USB session does not stop the log
-  until arming (2026-12-08). The PIO OSD on its fractional
-  divider has not run in flight: the quad uses MSP DisplayPort
-  (`OSD_TYPE` 5), and the PIO OSD (`OSD_TYPE` 6) needs a board with
-  analog video.
+  until arming (2026-12-08); logs 34-35 still had 2, and log 34 lost 12
+  minutes on the ground to it. The PIO OSD on its fractional divider first
+  flew in logs 34 and 35 (`OSD_TYPE` 6, 2026-12-18, below), the quad now
+  on analog video. In log 35 the video was lost for a while; the log does
+  not show why.
 - Drop the local load measurement commit, "AP_HAL_ChibiOS: keep load
   measurement running across threads.txt reads", when
   ArduPilot/ardupilot#33366 merges; it is not for #32995. It fixes an
@@ -290,7 +313,8 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   in-flight interference as well and is zero on the ground; not flown.
 - The OSD thread has 96 of 1504 bytes of stack free on 2026-12-05,
   2026-12-08 and 2026-12-11, 104 before (`STAK`), with MSP DisplayPort
-  in use. Not investigated.
+  in use. Not investigated. With the PIO OSD (log 34, 2026-12-18) it had
+  824 bytes free, and its core 1 thread `OSD_c1` 796 of 992.
 - Upstream, not the port: Copter's pre-failsafe yaw reset is served from
   the GSF and fails the compass for the rest of the flight. On 2026-10-30
   it fired mid-flip as the GSF lost track and left the yaw 110 degrees
@@ -304,10 +328,81 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 - SmartAudio on an RP2350 half-duplex port answers only with
   `VTX_OPTIONS` bit 4 (the leading zero byte), which Betaflight always
   sends there. Candidate: default the zero byte on for a port whose line
-  rests low, or document it for RPI_UAVFC. Not started.
+  rests low, or document it for RPI_UAVFC. Not started. On the quad
+  (SERIAL4, `VTX_OPTIONS` 0, log 34 of 2026-12-18) it re-announced the
+  VTX every 2.5 s and re-saved `VTX_BAND` and `VTX_CHANNEL` every second
+  for the first 100 s the log kept, and was quiet by 445 s.
 - COM15's IMU stopped initialising on 2026-12-14 after its flash was
   written back over SWD, and came back only with a reflash; the cause is
   not known (below).
+
+## 2026-12-18 - logs 34 and 35: #35637 flown, the display to move 13, the PIO OSD
+
+Logs 34 and 35 (`STAT_BOOTCNT` 113 and 114) are the quad's first flights
+on `alpha3-auto-acro` `8346ad8e55`, ChibiOS `6d91505c`, with
+`EK3_OPTIONS` 16, `FLIGHT_OPTIONS` 16, `EK3_VEL_I_GATE` 500,
+`FS_EKF_THRESH` 1.1, `EK3_DRAG_MCOEF` 0, `LOG_BITMASK` 442366,
+`LOG_REPLAY` 1 and `LOG_DISARMED` 2. The quad now carries analog video:
+the PIO OSD (`OSD_TYPE` 6), SmartAudio on SERIAL4 (`VTX_ENABLE` 1 in log
+34, 0 in log 35) and RunCam on SERIAL1. Log 34 is three Loiter flights,
+the first 97 s to 14 m/s and 19 m, then two short hovers; log 35 is
+AutoAcro's display from Loiter.
+
+| Check | Log 34 | Log 35 |
+|---|---|---|
+| EKF against GPS (`ekf_gps_check.py`) | -0.06 m/s mean, 0 clips | -0.10 m/s mean, 0 clips |
+| Load, armed | core0 61%, core1 66.5%, `PM.Load` 42% | core0 61% in Loiter and 70-81% in the display, core1 66-68% |
+| XIP hit rate | 84.6% | 84.5-90% |
+| Rate loop, worst step in flight | 0.9 ms | 0.8 ms |
+| Long loops, log drops, ESC errors | none | none |
+| Free memory | 33.7 KB, flat | 36-40 KB |
+| RC link quality | 100% | 100% |
+
+#35637 ran in flight (`../ardupilot-pr-analysis/35637/`). Log 35's Replay
+reproduces the flight to 0.0002 m/s; with the option off its figures'
+velocity test ratios would have peaked at 3.90 instead of 0.54 in the
+Split-S, 0.73 instead of 0.24 in the pivot loop and 0.76 instead of 0.49
+in the float Immelmann, so the applet's watch would have tripped in the
+Split-S at either threshold. The option moved velocity by 0.09 m/s median
+and 0.78 at most, attitude by 1.3 deg at most. In log 34's fast Loiter
+flight the peak was 0.61 against 0.36 and velocity moved 0.12 m/s median
+and 0.50 at most, as log 29's replay had predicted (0.12, 0.57); log 34's
+Replay diverges after its unlogged stretches, so those figures are
+indicative.
+
+The display (log 35; `../ap_lua/autoacro/JOURNAL.md`) started at 31.6 m
+above home and flew 13 of its 20 moves at 92 Hz, the float Immelmann and
+the Split-S for the first time on the quad. The Split-S dropped 11 m
+against its planned 8, and "GPS Glitch or Compass error" followed with
+3.05 m/s reported speed accuracy. The fall back to the baro stepped the
+EKF height from 18.7 to 15.2 m above home in 0.1 s, LoopSpin's gate read
+15.2 m against the 18 it needs, and the display aborted to Loiter. GPS
+altitude, read 0.4 s late as log 30's pull measured, puts the quad near
+16 m, so the refusal was probably right, but the step decided it. On the
+baro the EKF then read up to 9 m low for 9 s, and stepped +8.5 m at
+"Glitch cleared". It landed within 1.9 m. After landing the scripting
+pre-arm check failed on the applet's `ahrs:wind_estimate()` warning.
+
+`FLIGHT_OPTIONS` bit 4 (log 34): with the yaw stick centred for 3 s or
+more, the EKF corrected its yaw faster than 1 deg/s in 24 of its 10 Hz
+steps, -3.4 deg in all; the attitude target moved -2.1 deg with them
+(-2.0 predicted) and the gyros turned +0.3 deg. After each of the three
+in-flight yaw alignments the EKF corrected -0.6 to +4.2 deg over 10 s,
+with the yaw stick in use, so this quad does not show the take-off yaw
+the option is for. In log 35 it was on through the display, where 10 Hz
+attitude cannot show what it did; arc lag and the pivot's settle matched
+logs 31-32.
+
+GPS altitude walked on the ground in log 34: +4.2 m between 451 and 881 s
+(the log stopped in between) and +4.6 m in the 15 s after the last
+landing, with GPS vertical speed near zero, the baro flat and 0.65-0.9 m
+of reported vertical accuracy. The EKF, on GPS height, followed it.
+
+These are the PIO OSD's first flights. Core1 rested at 52% disarmed
+against 45% with MSP DisplayPort on 2026-11-23. The video was lost for a
+while in log 35. The log does not mark it: link quality 100%, no loop or
+logging gap, at most 73 m out, `VTX_ENABLE` 0, the pack at 20.8 V at its
+58.6 A peak, and the PIO OSD logs no counters. Andy has the video.
 
 ## 2026-12-15 - restacked on #32995 rebased onto master
 
