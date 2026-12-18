@@ -280,6 +280,9 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   the pulses faded in over 3 s, as sync tips crossing the comparator's
   threshold would: the analog side, ahead of the scan-out. Next: the
   quad's camera on COM15, to tell the camera from the board's input.
+- An analog OSD on the H7: the PIO OSD's approach, with the H7's own
+  comparator and DAC in place of U9 (2026-12-18, night, below). A
+  clean-room design, not SP Racing's Pixel OSD. Not started.
 - Drop the local load measurement commit, "AP_HAL_ChibiOS: keep load
   measurement running across threads.txt reads", when
   ArduPilot/ardupilot#33366 merges; it is not for #32995. It fixes an
@@ -366,6 +369,56 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 - COM15's IMU stopped initialising on 2026-12-14 after its flash was
   written back over SWD, and came back only with a reflash; the cause is
   not known (below).
+
+## 2026-12-18, night - an analog OSD on the H7
+
+Could the PIO OSD's approach, the flight controller's own MCU drawing over
+the camera's video with no MAX7456, work on an STM32H7? Nothing has been
+built or measured; this records the idea.
+
+- The H7 has analog parts that RPI_UAVFC adds outside the RP2350:
+  comparators, a DAC that can set a comparator's threshold internally,
+  and ADCs, beside timers and DMA. Its comparator and DAC could replace
+  U9, and the threshold could then follow a camera whose sync level
+  moves. Whether a fixed threshold is what kept the quad's GPIO23 quiet
+  for 15 s after boot (open work) is a guess, untested.
+- It is a board feature, not a firmware one: on a MAX7456 board the video
+  runs through the MAX and never reaches the MCU. The video switch, the
+  output buffer, D7's clamp and the sync filter stay outside the H7,
+  whose op-amps are not made to drive a 75 ohm line.
+- The design goal is our own: no CPU work per line. The PIO locks each
+  line to the camera's sync by itself, core 1 renders 9-line blocks at
+  thread level, and the DMA sees an unbroken stream of words. The
+  question for the H7 is whether its timers and DMA can lock each line in
+  hardware, leaving work per block or per field. If not, it needs
+  interrupts at top priority every line, 15,734 a second on NTSC, on one
+  core beside the IMU's SPI DMA, which is where ArduPilot integration
+  gets hard.
+- `AP_OSD_pico`'s character frame, double buffering and MCM font reading
+  could be shared with an H7 backend; the scan-out would be new.
+
+Prior art exists: SP Racing's Pixel OSD (Apache-2.0) runs on H7s, and
+ArduPilot's SPRacingH7RF hwdef, whose board carries it, says that OSD is
+not supported. Andy's decision: not Pixel OSD, but a clean-room
+implementation of something similar. Whoever designs or writes it does
+not read that project's code or schematics, or Betaflight's integration
+of it, and works from ST's reference manual and datasheet and from our
+own PIO OSD (`rp2350/DEVELOPMENT.md`, "The PIO analog OSD",
+`AP_OSD_pico` and the RPI_UAVFC front end). The session that raised the
+idea had read only that repository's top-level README, not its code or
+schematics.
+
+Against the AT7456E, the MAX7456 clone, at LCSC's prices on 2026-12-18:
+the AT7456E is $1.98-2.11 at 500-1000 and $3.54-3.98 for one, with a
+27 MHz crystal and its passives. RPI_UAVFC's front end is three small
+chips, the SN74LVC1G3157 switch ($0.02-0.04), the TLV3541 ($0.73 in
+volume, $1.10 for one) and U9, whose part is not recorded here, with D7
+and about a dozen passives; on an H7, U9 goes. So about as many parts
+for less money and board area, with the TLV3541 the part to shop around
+for. In exchange the MCU holds the font (13.8 KB of the OSD's 19 KB of
+heap on the RP2350), draws every pixel and gives up the peripherals the
+OSD takes. The MAX7456 is obsolete, and the AT7456E is its practical
+source.
 
 ## 2026-12-18, night - #32995 folded, alpha3 restacked on it
 
