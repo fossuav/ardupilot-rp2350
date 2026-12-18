@@ -23,11 +23,12 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   `413c721a0e` (five commits patch-identical, the sixth in context lines
   only). It reports
   "V4.8.0-rp2350-alpha3". Logs 34 and 35 flew it (2026-12-18, below).
-- `FLIGHT_OPTIONS` bit 4 (#35649) also acts in Guided whenever a script flies rate
-  targets, as AutoAcro's figures do, since that path integrates the
-  attitude target the option rotates; its commit message's list of modes
-  leaves Guided out, as does the PR's description. It ran in log 34 at small size and was on, unmeasured,
-  through log 35's display (2026-12-18, below). Record:
+- `FLIGHT_OPTIONS` bit 4 (#35649) also acts in Guided whenever a script
+  flies rate targets, as AutoAcro's figures do, since that path integrates
+  the attitude target the option rotates. The PR description names it
+  since 2026-12-18; its commit message's list of modes still leaves Guided
+  out. It ran in log 34 at small size and was on, unmeasured, through log
+  35's display (2026-12-18, below). Record:
   `../ardupilot-pr-analysis/35649/`.
 - AutoAcro on the quad (2026-12-11, below). Its first figure, a float
   loop in log 30, measured the flying tick the bench was to estimate: 92
