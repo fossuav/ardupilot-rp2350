@@ -265,6 +265,13 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   or did not run. The code-reading leads (the PAL start against this NTSC
   camera, and the pixel stream's phase under `pull noblock`) and the plan
   are in `../ardupilot-pr-analysis/32995/README.md`, 2026-12-18, evening.
+  On COM15 that night (same file, 2026-12-18, night) the roll-in is the
+  PAL-to-NTSC switch: a camera plugged in after boot gave PAL, then the
+  switch 3 s after its first fields, with the OSD rolling in from the
+  bottom; a soft reboot and a cold start with the camera both locked NTSC
+  from the 400 ms count. What delayed the switch 52 s on the quad is left:
+  run the debug build on the quad itself, and check whether log 35 armed
+  before 51.75 s, as `check_standard()` does not run armed.
 - Drop the local load measurement commit, "AP_HAL_ChibiOS: keep load
   measurement running across threads.txt reads", when
   ArduPilot/ardupilot#33366 merges; it is not for #32995. It fixes an
