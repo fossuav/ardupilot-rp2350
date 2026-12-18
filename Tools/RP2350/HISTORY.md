@@ -275,9 +275,11 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   quad with that build (log 37, boot 117) the scan-out counted no fields
   at all for 22 s after boot, then switched to NTSC 3 s after the first,
   as on the bench: what is late is the first field the comparator on
-  GPIO23 delivers from this camera. Next: a boot with RunCam off
-  (`SERIAL1_PROTOCOL` -1), and the quad's camera on COM15 with the
-  picoprobe sampling GPIO23.
+  GPIO23 delivers from this camera. Sampled over SWD from a cold start,
+  GPIO23 sat high with no sync pulses for 15 s after the OSD started, then
+  the pulses faded in over 3 s, as sync tips crossing the comparator's
+  threshold would: the analog side, ahead of the scan-out. Next: the
+  quad's camera on COM15, to tell the camera from the board's input.
 - Drop the local load measurement commit, "AP_HAL_ChibiOS: keep load
   measurement running across threads.txt reads", when
   ArduPilot/ardupilot#33366 merges; it is not for #32995. It fixes an
