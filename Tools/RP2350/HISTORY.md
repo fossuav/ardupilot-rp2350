@@ -249,8 +249,18 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   until arming (2026-12-08); logs 34-35 still had 2, and log 34 lost 12
   minutes on the ground to it. The PIO OSD on its fractional divider first
   flew in logs 34 and 35 (`OSD_TYPE` 6, 2026-12-18, below), the quad now
-  on analog video. In log 35 the video was lost for a while; the log does
-  not show why.
+  on analog video. Log 35's DVR video broke up as weak analog RF, not from
+  the OSD (2026-12-18, later, below).
+- The PIO OSD did not draw for the first 52 s of log 35: the camera's own
+  overlay was there from power-on, and ArduPilot's appeared all at once at
+  log 51.75 s, with nothing in the log at that moment (2026-12-18, later,
+  below). Reproduce it on the bench: boot with the camera connected several
+  times and time the overlay from power-on, on a build with
+  `AP_RP2350_DEBUG_REPORT_ENABLED` 1, whose report every 10 s of fields,
+  late, blank and desync blocks shows whether the scan-out ran and blanked
+  or did not run. Candidate, untested: the scan-out starts in PAL and this
+  camera is NTSC; but `check_standard()` should switch it within about 3 s
+  while disarmed, so 52 s needs another reason.
 - Drop the local load measurement commit, "AP_HAL_ChibiOS: keep load
   measurement running across threads.txt reads", when
   ArduPilot/ardupilot#33366 merges; it is not for #32995. It fixes an
@@ -337,6 +347,34 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 - COM15's IMU stopped initialising on 2026-12-14 after its flash was
   written back over SWD, and came back only with a reflash; the cause is
   not known (below).
+
+## 2026-12-18, later - log 35's video: analog breakup, and no OSD for 52 s
+
+The goggles' DVR recording of log 35 (215 s at 59.94 fps, 12,898 frames,
+no gap in its timestamps) runs 4.9 s ahead of the log, measured on the
+OSD's mode changing from LOIT to GUID between video 147.1 and 147.2 s
+against the log's 142.27 s. The tools are in
+`../ardupilot-pr-analysis/32995/tools/video-2026-12-18/`.
+
+- The picture never went: no blank, frozen or missing frames. It broke up
+  as weak analog RF does, in snow, frames gone black and white, and
+  colour bands, and ArduPilot's OSD characters broke up with it, so the
+  damage was on the radio link after the overlay. The worst stretch, log
+  132-144 s, was in Loiter, level, 21 m from home and climbing from 20 to
+  32 m, side-on to the pilot, at 2-3 A with the pack at 24.6 V; the
+  display's figures at 50-73 m out broke up less, and no current spike
+  (up to 59 A, the pack at 20.8 V) lines up with breakup. That fits the
+  VTX antenna's pattern, worst close in and high, at a steep angle above
+  the pilot. The goggles were on F7 (5860 MHz) where ArduPilot's
+  parameters say A1 (5865 MHz); with SmartAudio not answering in log 34
+  and off in log 35, ArduPilot does not know the VTX's real channel or
+  power. Check the VTX's own settings and its antenna.
+- ArduPilot's OSD was missing for the first 56.65 s of video, log 51.75 s,
+  then appeared complete between two frames, while the camera's overlay
+  (its start-up screen reads NTSC, then a timer) was there throughout. At
+  log 51.75 s there is no RC switch change, message, event, mode change or
+  parameter write, and no OSD screen switching is configured. Cause not
+  known; see the open work.
 
 ## 2026-12-18 - logs 34 and 35: #35637 flown, the display to move 13, the PIO OSD
 
