@@ -49,14 +49,13 @@ PRs' heads are on andyp1per, one branch each.
   without a grant, which matches the remote branch name and the remote:
   ask for `/prepare-for-push rp2350-v5-squashed-and-cleaned-and-rebased
   --remote davidbuzz`. `grant_push.py` needs a local branch of that name.
-- The local branch of that name is stale at `15126265c8`, checked out in
-  the worktree `../ardupilot-rp2350-usbfix` and an ancestor of tag
-  `rp2350-alpha2-7239862e`: leave it. To add to the PR, commit on a
-  scratch branch at the PR head and push it by refspec
-  (`<scratch>:rp2350-v5-squashed-and-cleaned-and-rebased`) from the main
-  checkout, as worktrees lack the untracked `.claude/` hooks. The grant's
-  summary then shows a FORCE line for the stale branch; the hook checks
-  the pushed commit.
+- `grant_push.py` refuses a branch that does not exist locally. On
+  2026-12-18 the old stale branch was gone, and one of that name was made
+  at the pushed head, `6cb59e9979`; it goes stale whenever the PR moves.
+  To add to the PR, commit on a scratch branch at the PR head and push it
+  by refspec (`<scratch>:rp2350-v5-squashed-and-cleaned-and-rebased`)
+  from the main checkout, as worktrees lack the untracked `.claude/`
+  hooks; the hook checks the pushed commit.
 - A `--force-with-lease=<branch>:<sha>` needs the full SHA from
   `git rev-parse`; a short one is refused as stale.
 - Other sessions work on the PR branch in the sibling clone
