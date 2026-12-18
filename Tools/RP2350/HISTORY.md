@@ -12,7 +12,11 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   `b8362e4470` (2026-12-15, below), its two bumps of the pin on top: to
   #113 `10d0d9291f` (the RTC fixes, no firmware change; 2026-12-13, below)
   and to `6809535eb3` (the ADC and PAL fixes; 2026-12-13, evening, below).
-  The bumps fold into #1 at the PR's next fold. alpha3's pin is
+  The bumps fold into #1 at the PR's next fold. That fold was pushed on
+  2026-12-18 as `6cb59e9979`, 99 commits with the same tree, the bumps in
+  #1 and the PIO UART half-duplex echo window (log 34's SmartAudio on
+  SERIAL4) in #45; alpha3 still carries `434ef2238d` until its next
+  restack (`../ardupilot-pr-analysis/32995/`). alpha3's pin is
   `6d91505ce6`, #115 on `6809535eb3`. The commits the flights of
   2026-12-11 ran are folded in (2026-12-11, night, below). Its last
   commit, the PIO UART link speed for MAVLink, stays on its own until a
