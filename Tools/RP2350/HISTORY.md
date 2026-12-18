@@ -257,9 +257,10 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   on analog video. Log 35's DVR video broke up as weak analog RF, not from
   the OSD (2026-12-18, later, below).
 - The PIO OSD did not draw for the first 52 s of log 35: the camera's own
-  overlay was there from power-on, and ArduPilot's appeared all at once at
-  log 51.75 s, with nothing in the log at that moment (2026-12-18, later,
-  below). Reproduce it on the bench: boot with the camera connected several
+  overlay was there from power-on, and ArduPilot's rolled into view from
+  the bottom of the picture at log 51.75 s, with nothing in the log at that
+  moment (2026-12-18, later, below): a vertical sync or line count fault in
+  the scan-out, not a late start. Reproduce it on the bench: boot with the camera connected several
   times and time the overlay from power-on, on a build with
   `AP_RP2350_DEBUG_REPORT_ENABLED` 1, whose report every 10 s of fields,
   late, blank and desync blocks shows whether the scan-out ran and blanked
@@ -380,6 +381,20 @@ against the log's 142.27 s. The tools are in
   log 51.75 s there is no RC switch change, message, event, mode change or
   parameter write, and no OSD screen switching is configured. Cause not
   known; see the open work.
+
+Correction, the same evening: "appeared complete between two frames" above
+is wrong. Frame by frame at 60 fps the OSD's top line flashed at the very
+bottom of the picture at video 56.05 s, the whole OSD showed in place for
+one frame, the top line flashed at the bottom again, and from video 56.4 s
+it stayed but sat about 60% down the picture and climbed about 2 lines a
+field, still short of its place 0.5 s later, while the camera's own
+overlay stayed put. Andy saw it "smear on from the bottom". So the overlay
+was drawn but not locked vertically to the camera, most likely out of
+sight for the 52 s. Both OSD threads ran from log 2.0 s (`STAK`), and no
+script calls `osd:`, so it is the scan-out's sync. To test: the field rate
+the scan-out sees before and after (about 600 per 10 s locked to this NTSC
+camera, about 500 at PAL timing), with `AP_RP2350_DEBUG_REPORT_ENABLED` 1,
+and a message for the standard switch, which nothing reports now.
 
 ## 2026-12-18 - logs 34 and 35: #35637 flown, the display to move 13, the PIO OSD
 
