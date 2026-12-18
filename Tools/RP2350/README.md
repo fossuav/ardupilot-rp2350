@@ -51,7 +51,8 @@ PRs' heads are on andyp1per, one branch each.
   --remote davidbuzz`. `grant_push.py` needs a local branch of that name.
 - `grant_push.py` refuses a branch that does not exist locally. On
   2026-12-18 the old stale branch was gone, and one of that name was made
-  at the pushed head, `6cb59e9979`; it goes stale whenever the PR moves.
+  at the pushed head, now `1c1201a44e`; it goes stale whenever the PR
+  moves.
   To add to the PR, commit on a scratch branch at the PR head and push it
   by refspec (`<scratch>:rp2350-v5-squashed-and-cleaned-and-rebased`)
   from the main checkout, as worktrees lack the untracked `.claude/`

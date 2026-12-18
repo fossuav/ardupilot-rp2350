@@ -8,19 +8,13 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 
 ## Open work
 
-- alpha3 carries #32995's head `434ef2238d`, 102 commits on master
-  `b8362e4470` (2026-12-15, below), its two bumps of the pin on top: to
-  #113 `10d0d9291f` (the RTC fixes, no firmware change; 2026-12-13, below)
-  and to `6809535eb3` (the ADC and PAL fixes; 2026-12-13, evening, below).
-  The bumps fold into #1 at the PR's next fold. That fold was pushed on
-  2026-12-18 as `6cb59e9979`, 99 commits with the same tree, the bumps in
-  #1 and the PIO UART half-duplex echo window (log 34's SmartAudio on
-  SERIAL4) in #45; alpha3 still carries `434ef2238d` until its next
-  restack (`../ardupilot-pr-analysis/32995/`). alpha3's pin is
-  `6d91505ce6`, #115 on `6809535eb3`. The commits the flights of
-  2026-12-11 ran are folded in (2026-12-11, night, below). Its last
-  commit, the PIO UART link speed for MAVLink, stays on its own until a
-  flight runs MAVLink on a PIO UART.
+- alpha3 carries #32995's head `1c1201a44e`, 99 commits on master
+  `b8362e4470` (2026-12-18, night, below): the fold that put the two pin
+  bumps into #1, so every commit pins #113 `6809535eb3`, and the PIO UART
+  half-duplex echo window into #45. alpha3's pin is `6d91505ce6`, #115 on
+  `6809535eb3`. The commits the flights of 2026-12-11 ran are folded in
+  (2026-12-11, night, below). Its last commit, the PIO UART link speed for
+  MAVLink, stays on its own until a flight runs MAVLink on a PIO UART.
 - `alpha3-auto-acro` is `8346ad8e55`: alpha3 `4c6bce5909` with the ten
   AutoAcro commits logs 29-32 flew, #35637 at its head `d768eba227`
   (patch-ids match), and #35649, `FLIGHT_OPTIONS` bit 4, at its head
@@ -357,6 +351,39 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 - COM15's IMU stopped initialising on 2026-12-14 after its flash was
   written back over SWD, and came back only with a reflash; the cause is
   not known (below).
+
+## 2026-12-18, night - #32995 folded, alpha3 restacked on it
+
+Logs 34 and 35 ran what #32995 held for a flight: the two ChibiOS pin bumps
+(alpha3's pin is #115 on the second) and #49, "end the RP2350 PIO UART echo
+window in the interrupt", whose half-duplex path log 34's SmartAudio ran on
+SERIAL4 (PIOUART1) through its flight. So the PR was folded from 102
+commits to 99 with the same tree: the bumps into #1, which now pins
+`6809535eb3` and names the RTC, ADC and PAL fixes, and #49 into #45, "keep
+RP2350 PIO UART interrupts safe across cores", which had the echo check in
+the form #49 rewrites. Each commit differs from its original only by the
+pin and, at #45-#48, by exactly #49's patch. The six STM32 targets on
+master's tree are byte-identical at master's ChibiOS and the new pin,
+MatekH743 at #1, #9, #13 and #24 matches master, and 108 RP2350 builds
+(RPI_UAVFC Copter at 60 commits from #30, its bootloader at 26, Plane,
+Pico2 and Laurel) were clean with no warnings
+(`../ardupilot-pr-analysis/32995/tools/fold-20261218/`).
+
+It was force-pushed to `davidbuzz` as `6cb59e9979`, and then again as
+`1c1201a44e`: the first push's script took each message from `git log
+--format=%B`, which adds a newline that `commit-tree` keeps, so 98 of its
+99 messages ended in a blank line that no original had. `1c1201a44e` has
+the same tree at every commit and each message byte for byte as before,
+but for #1 and #45; the scripts now read the raw message and check it. The
+description's "is 100 after review" reads 99.
+
+alpha3 was restacked onto `1c1201a44e` with
+`../ardupilot-pr-analysis/32995/tools/restack_same_tree.py`: its 129
+commits above `434ef2238d` replayed onto the same tree, each with its own
+tree, message, author and dates, 231 commits to 228, the tip's tree
+unchanged. The old head is local branch
+`pre-restack/ArduPilot-4.8-rp2350-alpha3-20261218`. `alpha3-auto-acro`
+still sits on `4c6bce5909` above the old head.
 
 ## 2026-12-18, later - log 35's video: analog breakup, and no OSD for 52 s
 
