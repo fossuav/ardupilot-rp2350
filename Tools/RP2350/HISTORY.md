@@ -264,9 +264,9 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   times and time the overlay from power-on, on a build with
   `AP_RP2350_DEBUG_REPORT_ENABLED` 1, whose report every 10 s of fields,
   late, blank and desync blocks shows whether the scan-out ran and blanked
-  or did not run. Candidate, untested: the scan-out starts in PAL and this
-  camera is NTSC; but `check_standard()` should switch it within about 3 s
-  while disarmed, so 52 s needs another reason.
+  or did not run. The code-reading leads (the PAL start against this NTSC
+  camera, and the pixel stream's phase under `pull noblock`) and the plan
+  are in `../ardupilot-pr-analysis/32995/README.md`, 2026-12-18, evening.
 - Drop the local load measurement commit, "AP_HAL_ChibiOS: keep load
   measurement running across threads.txt reads", when
   ArduPilot/ardupilot#33366 merges; it is not for #32995. It fixes an
