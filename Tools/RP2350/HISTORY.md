@@ -271,9 +271,13 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   bottom; a soft reboot and a cold start with the camera both locked NTSC
   from the 400 ms count. What delayed the switch 52 s on the quad is left:
   run the debug build on the quad itself, powered from the battery with
-  `LOG_DISARMED` 1. Log 35 was not armed before the OSD appeared, so the
-  scan-out read under 55 fields a second for 52 s; the quad's camera and
-  its RunCam on SERIAL1 are what the bench does not have.
+  `LOG_DISARMED` 1. Log 35 was not armed before the OSD appeared. On the
+  quad with that build (log 37, boot 117) the scan-out counted no fields
+  at all for 22 s after boot, then switched to NTSC 3 s after the first,
+  as on the bench: what is late is the first field the comparator on
+  GPIO23 delivers from this camera. Next: a boot with RunCam off
+  (`SERIAL1_PROTOCOL` -1), and the quad's camera on COM15 with the
+  picoprobe sampling GPIO23.
 - Drop the local load measurement commit, "AP_HAL_ChibiOS: keep load
   measurement running across threads.txt reads", when
   ArduPilot/ardupilot#33366 merges; it is not for #32995. It fixes an
