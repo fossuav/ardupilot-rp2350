@@ -270,8 +270,10 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   switch 3 s after its first fields, with the OSD rolling in from the
   bottom; a soft reboot and a cold start with the camera both locked NTSC
   from the 400 ms count. What delayed the switch 52 s on the quad is left:
-  run the debug build on the quad itself, and check whether log 35 armed
-  before 51.75 s, as `check_standard()` does not run armed.
+  run the debug build on the quad itself, powered from the battery with
+  `LOG_DISARMED` 1. Log 35 was not armed before the OSD appeared, so the
+  scan-out read under 55 fields a second for 52 s; the quad's camera and
+  its RunCam on SERIAL1 are what the bench does not have.
 - Drop the local load measurement commit, "AP_HAL_ChibiOS: keep load
   measurement running across threads.txt reads", when
   ArduPilot/ardupilot#33366 merges; it is not for #32995. It fixes an
