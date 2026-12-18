@@ -70,7 +70,12 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   its vertical speed near zero and the baro flat (2026-12-18, below).
 - To read figures in the detail the AutoAcro notes assume, log `ANG` and
   `RATE` at the loop rate: `LOG_BITMASK` 442366 lacks bit 0, so they and
-  `XKF1` log at 10 Hz on the quad.
+  `XKF1` log at 10 Hz on the quad. Not on this quad (Andy, 2026-12-18): its
+  microSD's SPI path is too slow for fast attitude logging, so a test that
+  needs it, such as #35649 in Guided's rate path, flies on a different
+  quad. RPI_UAVFC's `defaults.parm` comment on `LOG_FILE_RATEMAX` says 100
+  leaves headroom with `ATTITUDE_FAST` and PID logging, which this
+  contradicts.
 - chibios-upstream: #792-#796, and Eric's RTC alarm fixes #772 and #802,
   are merged and in #113's backport (#802 answered the comment on
   repeating alarms more than 366 days apart; 2026-12-13, below). Seven
