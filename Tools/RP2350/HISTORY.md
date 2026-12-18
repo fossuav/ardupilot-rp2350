@@ -19,15 +19,16 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   flight runs MAVLink on a PIO UART.
 - `alpha3-auto-acro` is `8346ad8e55`: alpha3 `4c6bce5909` with the ten
   AutoAcro commits logs 29-32 flew, #35637 at its head `d768eba227`
-  (patch-ids match), and six local commits of 2026-12-13 for
-  `FLIGHT_OPTIONS` bit 4, which have no PR. It reports
+  (patch-ids match), and #35649, `FLIGHT_OPTIONS` bit 4, at its head
+  `413c721a0e` (five commits patch-identical, the sixth in context lines
+  only). It reports
   "V4.8.0-rp2350-alpha3". Logs 34 and 35 flew it (2026-12-18, below).
-- `FLIGHT_OPTIONS` bit 4 also acts in Guided whenever a script flies rate
+- `FLIGHT_OPTIONS` bit 4 (#35649) also acts in Guided whenever a script flies rate
   targets, as AutoAcro's figures do, since that path integrates the
   attitude target the option rotates; its commit message's list of modes
-  leaves Guided out. It ran in log 34 at small size and was on, unmeasured,
+  leaves Guided out, as does the PR's description. It ran in log 34 at small size and was on, unmeasured,
   through log 35's display (2026-12-18, below). Record:
-  `../ardupilot-pr-analysis/pending-yaw-absorb/`.
+  `../ardupilot-pr-analysis/35649/`.
 - AutoAcro on the quad (2026-12-11, below). Its first figure, a float
   loop in log 30, measured the flying tick the bench was to estimate: 92
   Hz, against the Marmotts' 24.5, at 34% core 0 load. Logs 31 and 32
