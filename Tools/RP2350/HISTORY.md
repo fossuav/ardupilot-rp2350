@@ -254,32 +254,14 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   flew in logs 34 and 35 (`OSD_TYPE` 6, 2026-12-18, below), the quad now
   on analog video. Log 35's DVR video broke up as weak analog RF, not from
   the OSD (2026-12-18, later, below).
-- The PIO OSD did not draw for the first 52 s of log 35: the camera's own
-  overlay was there from power-on, and ArduPilot's rolled into view from
-  the bottom of the picture at log 51.75 s, with nothing in the log at that
-  moment (2026-12-18, later, below): a vertical sync or line count fault in
-  the scan-out, not a late start. Reproduce it on the bench: boot with the camera connected several
-  times and time the overlay from power-on, on a build with
-  `AP_RP2350_DEBUG_REPORT_ENABLED` 1, whose report every 10 s of fields,
-  late, blank and desync blocks shows whether the scan-out ran and blanked
-  or did not run. The code-reading leads (the PAL start against this NTSC
-  camera, and the pixel stream's phase under `pull noblock`) and the plan
-  are in `../ardupilot-pr-analysis/32995/README.md`, 2026-12-18, evening.
-  On COM15 that night (same file, 2026-12-18, night) the roll-in is the
-  PAL-to-NTSC switch: a camera plugged in after boot gave PAL, then the
-  switch 3 s after its first fields, with the OSD rolling in from the
-  bottom; a soft reboot and a cold start with the camera both locked NTSC
-  from the 400 ms count. What delayed the switch 52 s on the quad is left:
-  run the debug build on the quad itself, powered from the battery with
-  `LOG_DISARMED` 1. Log 35 was not armed before the OSD appeared. On the
-  quad with that build (log 37, boot 117) the scan-out counted no fields
-  at all for 22 s after boot, then switched to NTSC 3 s after the first,
-  as on the bench: what is late is the first field the comparator on
-  GPIO23 delivers from this camera. Sampled over SWD from a cold start,
-  GPIO23 sat high with no sync pulses for 15 s after the OSD started, then
-  the pulses faded in over 3 s, as sync tips crossing the comparator's
-  threshold would: the analog side, ahead of the scan-out. Next: the
-  quad's camera on COM15, to tell the camera from the board's input.
+- The PIO OSD can take 20-50 s after power-on to appear with the quad's
+  camera (logs 35 and 37), then rolls in from the bottom: GPIO23, the sync
+  comparator's output, carries no sync pulses for that long, while the
+  camera's picture reaches the goggles, and the scan-out switches to NTSC
+  within 3 s of the first (2026-12-18, night, the PIO OSD's start-up delay,
+  below). The bench camera on COM15 locks at once. In the README's known
+  limitations. Next: the quad's camera on COM15, to tell the camera from the
+  quad's video input ahead of the comparator.
 - An analog OSD on the H7: the PIO OSD's approach, with the H7's own
   comparator and DAC in place of U9 (2026-12-18, night, below). A
   clean-room design, not SP Racing's Pixel OSD. Not started.
@@ -419,6 +401,40 @@ for. In exchange the MCU holds the font (13.8 KB of the OSD's 19 KB of
 heap on the RP2350), draws every pixel and gives up the peripherals the
 OSD takes. The MAX7456 is obsolete, and the AT7456E is its practical
 source.
+
+## 2026-12-18, night - the PIO OSD's start-up delay
+
+In log 35 ArduPilot's OSD rolled into view from the bottom of the picture
+at log 51.75 s, the camera's own overlay there from power-on (2026-12-18,
+later, below). It is a delay in the sync the scan-out receives, not in the
+software. The detail, tables and tools are in
+`../ardupilot-pr-analysis/32995/README.md` (2026-12-18, night) and
+`../ardupilot-pr-analysis/32995/tools/osd-sync-2026-12-18/`.
+
+The scan-out starts on PAL, measures the standard by counting fields for
+400 ms, and while disarmed re-measures every second, switching after two
+windows of at least 55 fields a second read the other way. A scratch build
+(`alpha3-auto-acro` with `AP_RP2350_DEBUG_REPORT_ENABLED` 1 and a report of
+the standard, the init count, the last window and the switches;
+`osd-standard-report.patch`) gave:
+
+| Where | Start | Result |
+|---|---|---|
+| COM15, bench NTSC camera | soft reboot, and cold start from the battery | `init=23`, NTSC from boot, locked at once |
+| COM15 | camera plugged in after boot | PAL until its fields, NTSC 3 s after them; the OSD rolled in from the bottom at the switch, as on the quad |
+| The quad (log 37, boot 117) | cold start from the battery | no fields at all for 22 s after boot, then NTSC 3 s after the first; Andy saw the OSD after about 20 s |
+| The quad, GPIO23 over SWD | cold start from the battery | from the OSD's start at 3.5 s to 19 s the pin sat high with no edges; the sync pulses then faded in over 3 s (97% to 92.5% high), and the scan-out locked at 22 s |
+
+Log 35 was not armed before its OSD appeared, so the standard switch was
+running throughout. The roll-in is that switch; what is late is the first
+sync pulse from the board's comparator, which for 15 s or more passes none
+of this camera's, while the video itself reaches the VTX. The pulses fading
+in over seconds fits sync tips coming to cross the comparator's threshold as
+the video's DC level settles or the camera's sync amplitude grows. No
+software can place the overlay without sync, so a fix is on the analog
+side. The README's known limitations now say to wait for the OSD before
+arming, as the standard is corrected only while disarmed. Next: the quad's
+camera on COM15, which tells the camera from the quad's input.
 
 ## 2026-12-18, night - #32995 folded, alpha3 restacked on it
 
