@@ -353,14 +353,15 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   not known (below).
 - RPI_UAVFC R4's Puya PY25Q32HB boot flash ships with QE clear, so the
   bootrom's quad probe fails and the board executes in place on BBh dual
-  I/O, at half the R3's flash bandwidth (2026-12-21, below). Candidates:
-  Raspberry Pi set QE when the boards are programmed, or the port sets it
-  for the parts it knows. The load it costs is not measured; the A/B is the
-  same board before and after QE is set. Puya's 20 ns minimum chip select
+  I/O, at half the R3's flash bandwidth (2026-12-21, below). Fix written
+  and tested on the R4, not yet on a branch that is pushed: ChibiOS
+  `RP_QMI_SET_QUAD_ENABLE` (local branch `rp2350-qmi-quad-enable` on the
+  alpha pin) sets QE once at boot, turned on in RPI_UAVFC's hwdef. It took
+  load from 35% to 23% at default parameters. Puya's 20 ns minimum chip select
   deselect between reads is met with no margin (20 ns on the pins);
   `RP_QMI_MIN_DESELECT_NS` 20 gives 25 ns.
 
-## 2026-12-21 - RPI_UAVFC R4 on the bench: Puya flash, XIP on dual I/O
+## 2026-12-21 - RPI_UAVFC R4 on the bench: Puya flash, XIP on dual I/O until QE is set
 
 Raspberry Pi's R4 has no SWD header, and a Puya PY25Q32HB boot flash in
 place of the R3's Winbond W25Q32JV. Over USB only, at default parameters,
@@ -376,8 +377,17 @@ registers showed `M0_RCMD` 0x0000A0BB: BBh, the dual I/O read, with
 continuous read on. The flash's QE bit is clear, as Puya ships it, so the
 bootrom fell back from EBh to BBh, and a cache miss takes 48 flash clocks
 where quad takes 28. Core0 load was 33-36% at a 200 Hz main loop, with no
-R3 figure at the same parameters to set it against. Details, the datasheet
-table and the tools: `../ardupilot-pr-analysis/32995/bench-2026-12-21-r4.md`.
+R3 figure at the same parameters to set it against.
+
+So ChibiOS now sets QE: `RP_QMI_SET_QUAD_ENABLE`, when the bootrom's format
+has no quad data, reads status register 2 with 35h and writes it back with
+bit 1 set using 31h, once, and the bootrom finds EBh from the next reset.
+On the R4 that gave `M0_RCMD` 0x0000A0EB, and on the same board and
+parameters load went from 35.5% to 23.5% and `read_AHRS` from 911 to
+593 us. Readbacks, 1,200 parameter saves and 10 reboots passed on quad, and
+plain alpha3 then ran quad too, as QE stays set. Details, the datasheet
+table, the patches and the tools:
+`../ardupilot-pr-analysis/32995/bench-2026-12-21-r4.md`.
 
 ## 2026-12-18, night - an analog OSD on the H7
 
