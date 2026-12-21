@@ -351,6 +351,33 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 - COM15's IMU stopped initialising on 2026-12-14 after its flash was
   written back over SWD, and came back only with a reflash; the cause is
   not known (below).
+- RPI_UAVFC R4's Puya PY25Q32HB boot flash ships with QE clear, so the
+  bootrom's quad probe fails and the board executes in place on BBh dual
+  I/O, at half the R3's flash bandwidth (2026-12-21, below). Candidates:
+  Raspberry Pi set QE when the boards are programmed, or the port sets it
+  for the parts it knows. The load it costs is not measured; the A/B is the
+  same board before and after QE is set. Puya's 20 ns minimum chip select
+  deselect between reads is met with no margin (20 ns on the pins);
+  `RP_QMI_MIN_DESELECT_NS` 20 gives 25 ns.
+
+## 2026-12-21 - RPI_UAVFC R4 on the bench: Puya flash, XIP on dual I/O
+
+Raspberry Pi's R4 has no SWD header, and a Puya PY25Q32HB boot flash in
+place of the R3's Winbond W25Q32JV. Over USB only, at default parameters,
+alpha3 `f48ad390` did everything asked of it: four readbacks of the
+bootloader and app identical to the images, 2,400 parameter saves through
+storage sector switches with the last value kept across a reboot, 20 of 20
+soft reboots, and sensors and stacks normal. The datasheet allows the
+100 MHz flash clock with the default dummy cycles (104 MHz), and the
+deselect time is met exactly.
+
+What differs is the read format. A scratch build printing the QMI's
+registers showed `M0_RCMD` 0x0000A0BB: BBh, the dual I/O read, with
+continuous read on. The flash's QE bit is clear, as Puya ships it, so the
+bootrom fell back from EBh to BBh, and a cache miss takes 48 flash clocks
+where quad takes 28. Core0 load was 33-36% at a 200 Hz main loop, with no
+R3 figure at the same parameters to set it against. Details, the datasheet
+table and the tools: `../ardupilot-pr-analysis/32995/bench-2026-12-21-r4.md`.
 
 ## 2026-12-18, night - an analog OSD on the H7
 
