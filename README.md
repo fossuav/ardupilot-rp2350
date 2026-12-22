@@ -150,7 +150,7 @@ The bootloaders are prebuilt in `Tools/bootloaders/`, and the firmware build emb
 
 ## What Is Included
 
-The branch is ArduPilot master as of 2026-12-15 with the RP2350 port and the fixes below on top. All of them are open pull requests to ArduPilot except the entries marked merged, which the branch has from master, and those marked local, each of which says where it is headed. Releases are built by `Tools/RP2350/build_release.sh`; [Tools/RP2350/README.md](Tools/RP2350/README.md) describes how the branch and its releases are kept.
+The branch is ArduPilot master as of 2026-12-22 with the RP2350 port and the fixes below on top. All of them are open pull requests to ArduPilot except the entries marked merged, which the branch has from master, and those marked local, each of which says where it is headed. Releases are built by `Tools/RP2350/build_release.sh`; [Tools/RP2350/README.md](Tools/RP2350/README.md) describes how the branch and its releases are kept.
 
 ### The port
 
