@@ -10,7 +10,8 @@ AutoAcro commits logs 29-32 flew, plus nine commits:
 
 - #35637 at its PR head `3df4f0cd91` (all three patch-ids match), which
   has flown once, on SmallFastDrone's throw quad (2026-12-22, log 33, at
-  `EK3_GLITCH_RAD` 0), and not on this quad. `EK3_OPTIONS` bit 4 (`GpsHighGVelCheck`) widens the GPS
+  `EK3_GLITCH_RAD` 0), and once on this quad (log 59, the same day, the
+  display to move 13 at a peak ratio of 0.50). `EK3_OPTIONS` bit 4 (`GpsHighGVelCheck`) widens the GPS
   velocity innovation check by the receiver's reported speed accuracy for
   1.2 s after the IMU shows a manoeuvre, capped at the lag error. It
   replaces the deweighting (`d768eba227`) that logs 34, 35 and 52 flew,
@@ -40,12 +41,13 @@ The flights answer:
 3. Does bit 4 stop the quad turning for the yaw correction after take-off,
    and otherwise leave heading hold as it was?
 4. With 1 and 2, does the display fly clean at the normal gate and
-   threshold, from 40 m?
+   threshold, from 50 m?
 
 None has flown in this form. Logs 34, 35 and 52 (2026-12-18 and
 2026-12-22) flew Loiter and two displays, on the old deweighting, with
 `FS_EKF_THRESH` 1.1 and bit 4 on, and the displays started at 31.6 and
-32.9 m.
+32.9 m. Log 59 flew the display on this build, with those two settings
+unchanged, before flights 1-3.
 
 Fly them in order. Flights 2 and 4 each need flight 1 clean. Flight 3
 compares against the take-offs of flights 1 and 2. Stop and look at the
@@ -289,14 +291,17 @@ bit 4 clear, `AUTA_MOVE` 0.
 
 - [ ] Settings checked, rebooted, height held on the ground for a minute
 - [ ] Take-off as above
-- [ ] Loiter, climb to 40 m or more above home, nose down the display line
+- [ ] Full pack: log 59 started at 24.4 V and sagged to 19.0 V at 53 A
+- [ ] Loiter, climb to 50 m or more above home, nose down the display line
 - [ ] Raise RC7. Cancel if it comes low, far or out of sight: drop RC7, or switch to Alt Hold, Stabilize or Acro
 - [ ] Land by eye, log pulled
 
 The display loses 13-16 m from its start to the Immelmann's entry, and
 log 52 had lost 16 m by the PivotLoop, whose gate needs 20 m: logs 35 and
 52 started at 31.6 and 32.9 m and stopped at the height gates of moves
-14 and 8. Moves 14-20 have not flown on this quad.
+14 and 8. Log 59 started at 40.4 m, on this build but at `FS_EKF_THRESH`
+1.1, and stopped at move 14's gate, 24.4 m against 31.0. Moves 14-20 have
+not flown on this quad.
 
 Predictions:
 - No "EKF/GPS degraded" in the figures. Replayed with the widened check,
@@ -304,7 +309,8 @@ Predictions:
   ends at 0.86, over 0.8 for 0.3 s against the watch's 400 ms (3.90 with
   the option off). A trip at the Split-S's end at 0.8 is within what the
   replay allows; record it as that margin, not as a fault.
-- From 40 m the display reaches the PivotLoop about 4 m over its gate.
+- From 50 m the display passes LoopSpin's gate by about 3 m, on log 59's
+  losses. The gates after it are unknown.
 - With `EK3_DRAG_MCOEF` set, the start prints a "Wind:" value instead of
   "no estimate".
 - The script ticks at 92-93 Hz (`GUIA`), with no long loops and no log
