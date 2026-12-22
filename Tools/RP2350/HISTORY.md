@@ -20,9 +20,9 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   logs 29-32 flew, #35637 at its head `3df4f0cd91` and #35649,
   `FLIGHT_OPTIONS` bit 4, at its head `413c721a0e`, the same 19 patches as
   `8ffdd328b5`. It reports "V4.8.0-rp2350-alpha3". `8ffdd328b5` flew in
-  log 59 on the R4 (`../ardupilot-pr-analysis/32995/`, 2026-12-22). It is
-  the build for the next flight, by
-  `flight-test/FLIGHT_CARD_alpha3_autoacro.md`.
+  log 59 on the R4 (2026-12-22, evening, below). It is the build for the
+  next flight, by `flight-test/FLIGHT_CARD_alpha3_autoacro.md`, whose
+  flights 1-3 are still to fly: log 59 went straight to the display.
 - `FLIGHT_OPTIONS` bit 4 (#35649) also acts in Guided whenever a script
   flies rate targets, as AutoAcro's figures do, since that path integrates
   the attitude target the option rotates. The PR description names it
@@ -43,7 +43,9 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   after the Split-S's GPS glitch stepped the EKF height down; it had
   started at 31.6 m. Log 52, on the R4 (2026-12-22, afternoon, below),
   started at 32.9 m, flew seven moves and aborted at the PivotLoop's 20 m
-  gate at 17.1 m, which GPS agreed with: start at 40 m.
+  gate at 17.1 m, which GPS agreed with: start at 40 m. Log 59 (2026-12-22,
+  evening, below) started at 40.4 m, flew to move 13 and aborted at
+  LoopSpin's gate, 24.4 m against the 31.0 it asked: start at 50 m.
 - AutoAcro has no wind estimate on the quad, as `EK3_DRAG_MCOEF` is 0.
   Logs 29-32 fit 0.29-0.31 (2026-12-11, evening, below); the Marmotts
   flew 0.20-0.22 from 2026-09-28 with clean EKF-against-GPS. Setting 0.30
@@ -225,8 +227,9 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   instead (`GpsHighGVelCheck`, still bit 4), and is three commits at
   `3df4f0cd91`, AP-Review ACCEPT on 2026-12-20; that head first flew on
   SmallFastDrone's throw quad on 2026-12-22 (log 33, `EK3_GLITCH_RAD` 0,
-  so only its ratios moved; `../ardupilot-pr-analysis/35637/`), not yet
-  on this quad.
+  so only its ratios moved; `../ardupilot-pr-analysis/35637/`), and on
+  this quad in log 59 the same day: peak ratio 0.50, 0.76 replayed with the
+  option off, velocity identical (2026-12-22, evening, below).
   Log 52 flew the old `d768eba227` again, peak velocity ratio 0.46
   (2026-12-22, afternoon, below). Replayed through `8ffdd328b5`, logs
   30, 35 and 52 give the same velocity with the new option on and off, as
@@ -402,7 +405,10 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   against log 35, 2026-12-22, afternoon, below), with a quiet-flight floor
   4-6 times higher, and clipped twice braking at low throttle in Loiter,
   where the R3 reached the same peaks without a clip. Check how the board
-  is mounted before the next display.
+  is mounted before the next display. Log 59 (2026-12-22, evening, below)
+  had no clips, and its hover read 10.7, 13.5 and 11.0 m/s2 against log
+  52's 12.3, 19.8 and 13.3 and log 35's 7.8, 13.3 and 8.5. Whether the
+  mounting was changed in between is not recorded.
 
 ## 2026-12-24 - ArduPilot/ChibiOS#113 merged, alpha3 restacked on #32995
 
@@ -436,6 +442,45 @@ commits dropped, the other 100 patch-identical.
   Copter's Replay and AbsorbFastYawCorrections, Plane's
   EK3GPSHighGLaunchYaw.
 - Not run on a board, and not flown.
+
+## 2026-12-22, evening - log 59: #35637's widened check, the display to move 13
+
+Log 59 (`STAT_BOOTCNT` 66) is the first flight of `alpha3-auto-acro`
+`8ffdd328b5`, and of #35637's head `3df4f0cd91` on this quad: the R4 board,
+log 52's parameters but for the gyro calibration, ground pressure and
+statistics. So `FS_EKF_THRESH` was still 1.1 and `FLIGHT_OPTIONS` bit 4 on,
+where the flight card asks 0.8 and off, and it flew the display without the
+card's flights 1-3. 107 s: Loiter, the display, Loiter, landed.
+
+EKF against GPS was -0.06 m/s mean, with no clips, no "GPS Glitch" and no
+height step over 0.7 m, where logs 35 and 52 had both a glitch and steps.
+The receiver's reported speed accuracy peaked at 1.76 m/s, against 3.05 and
+2.58, which is why; the option does not touch that.
+
+The widened check held `XKF4.SV` to 0.27-0.44 in the figures and 0.50 at
+most. Replay reproduces the flight to 0.0002 m/s, and with the option off
+the peak is 0.76, in the JuicyFlick, with velocity and position identical,
+at `EK3_GLITCH_RAD` 25 too. Nothing reached 0.8 either way, so this flight
+did not need the option. Table in `../ardupilot-pr-analysis/35637/`.
+
+The display started at 40.4 m above home and completed 13 of
+20 moves at 92 Hz: "LoopSpin: needs 31.0 m above home, have 24.4 m".
+It read 28.3 m at the Immelmann, 29.5 at the PivotLoop, 33.0 at the Split-S
+and 24.4 at LoopSpin. The same losses from 47 m would just make that gate;
+the gates after it have not been reached. ThrustCal read idle 0.06 g, 7.4
+g/thr, hover 0.125.
+
+- The pack started part used, 24.42 V at arming, and sagged to 18.98 V at
+  53 A in the Immelmann's pull, below `BATT_CRT_VOLT` 19.8, whose action is
+  Land; `BATT_LOW_TIMER` 10 s kept it from acting. Logs 35 and 52 stayed
+  above 20.8 V. Start a display on a full pack.
+- The port ran as in log 52: core0/core1 65/66%, worst rate step 0.87 ms in
+  flight, no long loops, no log drops after boot.
+- 198 mAh at the end by the current input; the charger's figure is owed.
+- The compass offsets are the R3's still: it has not been calibrated on the
+  R4. In Loiter its test ratio was 0.06 median and 0.18 p95, as in log 35.
+- `drag_mcoef_fit.py --interp` read 0.275, wind 2.9 m/s from 290, but half
+  its samples were under 1 m/s of ground speed.
 
 ## 2026-12-22, afternoon - log 52: the R4's first flight, on the new base
 
