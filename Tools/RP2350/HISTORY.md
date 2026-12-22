@@ -13,20 +13,22 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   restacked and #35395 at its head `eeae7c673a`. #32995's first 99 commits
   pin #113 `6809535eb3` and the last three `d1343f666a`; alpha3's pin is
   `284542299c`, #115 and the Quad Enable change on `6809535eb3`. The Quad
-  Enable commits and the PIO UART link speed for MAVLink stay on their own
-  until a flight runs them. `alpha3-auto-acro` is still on the old base.
-- `alpha3-auto-acro` is `8346ad8e55`: alpha3 `4c6bce5909` with the ten
-  AutoAcro commits logs 29-32 flew, #35637 at its head `d768eba227`
+  Enable commits flew in log 52 on the R4 (2026-12-22, afternoon, below),
+  so they can fold; the PIO UART link speed for MAVLink stays on its own
+  until a flight runs it.
+- `alpha3-auto-acro` is `a86e4919d7`: alpha3 `5e0083bde2` with the ten
+  AutoAcro commits logs 29-32 flew, #35637 at its old head `d768eba227`
   (patch-ids match), and #35649, `FLIGHT_OPTIONS` bit 4, at its head
   `413c721a0e` (five commits patch-identical, the sixth in context lines
-  only). It reports
-  "V4.8.0-rp2350-alpha3". Logs 34 and 35 flew it (2026-12-18, below).
+  only), the same 20 commits as `8346ad8e55`, which logs 34 and 35 flew
+  (2026-12-18, below). It reports "V4.8.0-rp2350-alpha3". Log 52 flew it
+  on the R4 (2026-12-22, afternoon, below).
 - `FLIGHT_OPTIONS` bit 4 (#35649) also acts in Guided whenever a script
   flies rate targets, as AutoAcro's figures do, since that path integrates
   the attitude target the option rotates. The PR description names it
   since 2026-12-18; its commit message's list of modes still leaves Guided
   out. It ran in log 34 at small size and was on, unmeasured, through log
-  35's display (2026-12-18, below). Record:
+  35's display (2026-12-18, below) and log 52's (2026-12-22). Record:
   `../ardupilot-pr-analysis/35649/`.
 - AutoAcro on the quad (2026-12-11, below). Its first figure, a float
   loop in log 30, measured the flying tick the bench was to estimate: 92
@@ -39,7 +41,9 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   flew the display to move 13 with the gate back at 500 and #35637 on,
   but `FS_EKF_THRESH` still 1.1, and aborted at LoopSpin's 18 m height gate
   after the Split-S's GPS glitch stepped the EKF height down; it had
-  started at 31.6 m.
+  started at 31.6 m. Log 52, on the R4 (2026-12-22, afternoon, below),
+  started at 32.9 m, flew seven moves and aborted at the PivotLoop's 20 m
+  gate at 17.1 m, which GPS agreed with: start at 40 m.
 - AutoAcro has no wind estimate on the quad, as `EK3_DRAG_MCOEF` is 0.
   Logs 29-32 fit 0.29-0.31 (2026-12-11, evening, below); the Marmotts
   flew 0.20-0.22 from 2026-09-28 with clean EKF-against-GPS. Setting 0.30
@@ -48,7 +52,8 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   shim for `get_wind()` with a warning that repeats every 10 s; the
   SmallFastDrone fork has no `get_wind()`. Fix it in the applet. The
   warning is set as a scripting error, which the scripting pre-arm check
-  reports ("PreArm: Scripting: ahrs:wind_estimate Use get_wind", log 35),
+  reports ("PreArm: Scripting: ahrs:wind_estimate Use get_wind", logs 35
+  and 52),
   so after a display the quad does not arm again until rebooted.
 - With GPS height (`EK3_SRC1_POSZ` 3), a figure leaves the EKF's height
   wrong by metres for 15 s or more (log 30, 2026-12-11, below): the GPS
@@ -65,7 +70,9 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   it holds. Log 35 repeated log 30's pattern after its Split-S: -3.5 m at
   the glitch, up to 9 m low for 9 s on the baro, +8.5 m at "Glitch
   cleared". On the ground in log 34 GPS altitude walked 4.2 and 4.6 m with
-  its vertical speed near zero and the baro flat (2026-12-18, below).
+  its vertical speed near zero and the baro flat (2026-12-18, below). Log
+  52 fell back at the Immelmann's end: -4.7 m, 1-3 m below GPS on the
+  baro, +1.1 m at "Glitch cleared" (2026-12-22, afternoon, below).
 - To read figures in the detail the AutoAcro notes assume, log `ANG` and
   `RATE` at the loop rate: `LOG_BITMASK` 442366 lacks bit 0, so they and
   `XKF1` log at 10 Hz on the quad. Not on this quad (Andy, 2026-12-18): its
@@ -202,8 +209,10 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   only on the bench. #35552, #35553 and #35554 merged on 2026-12-15 at
   the heads #35513 carried, and #35513 was rebased onto master
   `b8362e4470` as `518c2c82c6`, its own 14 commits unchanged
-  (`../ardupilot-pr-analysis/35513/`). The next alpha restack takes the
-  three from master and #35513 at that head.
+  (`../ardupilot-pr-analysis/35513/`). alpha3 has carried the three from
+  master and #35513 at that head since 2026-12-15, and log 52 loaded and
+  flew AutoAcro on it on the R4 (2026-12-22, afternoon, below); with
+  `SCR_DEBUG_OPTS` 8 the log does not say the script ran from the image.
 - #35637, EKF3 GPS velocity deweighting at high g (`EK3_OPTIONS` bit 4,
   `GpsHighGDeweight`), came from logs 29-32 and is open at `d768eba227`
   (2026-12-12, below). It is not in alpha3 but is in `alpha3-auto-acro`,
@@ -211,7 +220,12 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   replay, without it log 35's Split-S would have read a velocity test
   ratio of 3.90 instead of 0.54. The like-for-like with log 30, its float
   loop alone at `EK3_VEL_I_GATE` 500 and `FS_EKF_THRESH` 0.8, is still to
-  fly. Record: `../ardupilot-pr-analysis/35637/`.
+  fly. Record: `../ardupilot-pr-analysis/35637/`. Since 2026-12-18 the PR
+  widens the GPS velocity check by the receiver's reported speed accuracy
+  instead (`GpsHighGVelCheck`, still bit 4), and is three commits at
+  `3df4f0cd91`, AP-Review ACCEPT on 2026-12-20; that head has not flown.
+  Log 52 flew the old `d768eba227` again, peak velocity ratio 0.46
+  (2026-12-22, afternoon, below).
 - The quad's GPS is swamped by its ELRS receiver's telemetry, whose
   antenna is an inch from it (2026-12-09, below). That explains its
   reception varying from flight to flight, 6-12 satellites median in
@@ -312,7 +326,11 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   `BATT_AMP_PERVLT` 295, below the README's 2-3 mV/C. Log 29 of
   2026-12-11 read -0.5 A at 15-18 C before arming and -4.3 A at 8-10 C
   after landing, the same slope, and its consumed total ended at
-  -305 mAh.
+  -305 mAh. The R4 (`EDA96A12`, log 52) read one ADC count, 0.8 mV
+  (-0.20 A at `BATT_AMP_OFFSET` 0.0015), disarmed at every die temperature
+  from 14 to 20 C, before arming and after landing, so no drift it can
+  resolve; its consumed total ended at +126 mAh (2026-12-22, afternoon,
+  below).
 - The quad's compass: its coupling to battery current fell by about a
   third between 2026-10-30 and 2026-10-31, so the refitted `COMPASS_MOT`
   now over-compensates. Find what changed on the airframe; once it is
@@ -364,7 +382,88 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   meanwhile; not checked whether ours can, and a fix goes upstream first.
   Puya's 20 ns minimum chip select
   deselect between reads is met with no margin (20 ns on the pins);
-  `RP_QMI_MIN_DESELECT_NS` 20 gives 25 ns.
+  `RP_QMI_MIN_DESELECT_NS` 20 gives 25 ns. The R4 flew with it in the quad
+  in log 52 (2026-12-22, afternoon, below), at the R3's load on the same
+  parameters.
+- The R4 in the quad sees about 1.4 times the R3's vibration (log 52
+  against log 35, 2026-12-22, afternoon, below), with a quiet-flight floor
+  4-6 times higher, and clipped twice braking at low throttle in Loiter,
+  where the R3 reached the same peaks without a clip. Check how the board
+  is mounted before the next display.
+
+## 2026-12-22, afternoon - log 52: the R4's first flight, on the new base
+
+Log 52 (`STAT_BOOTCNT` 54) is the first flight of Raspberry Pi's R4
+(board `EDA96A12`), in the quad in place of its modified R3 (`99F517D8`),
+with the R3's parameters but for the calibrations: accelerometer offsets
+only (scales 1.0, `AHRS_TRIM` 0). The firmware is `alpha3-auto-acro`
+`a86e4919d7`: alpha3 `5e0083bde2`, #32995 on master of 2026-12-22 with the
+alpha pin `284542299c` and its Quad Enable fix, and the 20 commits logs 34
+and 35 flew. By patch-id it carries the heads of #32995 (102 of 102),
+#35513, #35550 and #34436, #35649's five and the sixth in context only,
+the old #35637 `d768eba227`, #35358's `bd5a581d84` and #35395's moved
+rate thread as the README says. One flight of 96 s: Loiter, AutoAcro's
+display, Loiter, landed. `LOG_DISARMED` 1 and `SERVO5_FUNCTION` 0 now;
+`EK3_OPTIONS` 16, `FLIGHT_OPTIONS` 16, `EK3_VEL_I_GATE` 500 and
+`FS_EKF_THRESH` still 1.1.
+
+So the R4, the Quad Enable fix and the rebase have flown, and the port ran
+as it did on the R3 and the old base:
+
+| Check | Log 35 (R3, `8346ad8e`) | Log 52 (R4, `a86e4919`) |
+|---|---|---|
+| EKF against GPS (`ekf_gps_check.py`) | -0.10 m/s mean, 0 clips | -0.08 m/s mean, 5 clips |
+| Load in flight, core0 / core1 / `PM.Load` | 66% / 67% / 39-41% | 63% / 66% / 41% |
+| Load disarmed, `PM.Load` | 35.7% | 35.7% |
+| XIP hit rate in flight | 86.6% | 85.6% |
+| Rate loop, worst step in flight | 0.91 ms | 0.90 ms |
+| Long loops, ESC errors | none, 0.02% | none, 0.02% |
+| Log drops | 0 | 2928, all before 5 s at boot |
+| Free memory | 39.8 KB | 39.2 KB, flat |
+| Script tick (`GUIA`), RC link quality | 92 Hz, 100% | 92 Hz, 100% |
+
+The load matching the R3's at the same parameters says the R4 ran quad
+reads: on dual I/O the same board read 35.5% against 23.5% at default
+parameters (2026-12-21, below). Stacks matched log 35's to 24 bytes
+(OSD 824 free, `OSD_c1` 796), the main thread's 108 bytes better. On the
+ground the rate thread's worst step reached 1.6-4.6 ms about every 30 s,
+as in log 35 (4.3 ms), and never while armed.
+
+The display started at 32.9 m above home, against the 40 m the notes ask,
+and flew 7 of its 20 moves at 92 Hz; ThrustCal read idle 0.10 g, 7.3
+g/thr, hover 0.122. The Immelmann printed "drag 0.43g wants 8.7g, have
+6.3g" as before, and ended with "GPS Glitch or Compass error": its first
+at the Immelmann, the receiver's speed accuracy 2.58 m/s, GPS lagging the
+pull by 0.2-0.3 s at best fit. The fall back to the baro stepped the EKF
+height from 25.2 to 20.4 m in 0.1 s; replaying EKF3's baro offset filter
+(`baro_offset_replay.py`) gives 21.6 m, its offset having learned the
+baro's +8 to +25 m in the pull. On the baro the EKF read 1-3 m below GPS
+until "Glitch cleared" at 460.95 s stepped it +1.1 m.
+
+Unlike log 35 the step did not decide the abort. "PivotLoop: needs 20.0 m
+above home, have 17.1 m" came 2 s after the clear, with the EKF back on
+GPS and both about 18 m above the take-off point: the quad was too low.
+The JuicyFlick recovered sinking at 6.2 m/s, as log 35's at 6.0, and the
+line after it bottomed out at 15.1 m. By GPS the quad lost about 8 m from
+the Immelmann's end to the gate, where log 35 lost 0.6 m over the same
+moves, whose flick followed a 3.5 s braked run-up this one did not fly.
+#35637's old deweighting was on: no figure passed a velocity ratio of
+0.46 (the flick; 0.38 in the Immelmann), while GPS velocity was 7-9 m/s
+off the EKF's as the Immelmann rolled upright. Not replayed with the
+option off.
+
+- Vibration was higher than log 35's throughout: median 12.7, 20.0 and
+  13.9 m/s2 on X, Y and Z against 9.5, 14.9 and 9.1, the 5th percentile
+  4-6 times log 35's. Two clips came in Loiter after the display, braking
+  at 8-12 m/s at 0.07-0.09 throttle, where Y read 100-111 m/s2; log 35
+  had the same peaks there without a clip. Three came at touchdown.
+- The baro read 2.7 m above the EKF in a hover and 10 m above it over
+  12 m/s, against 0.9 and 7.7 m in log 35.
+- The current input read one ADC count disarmed from 14 to 20 C (open
+  work).
+- After landing the scripting pre-arm check failed on
+  `ahrs:wind_estimate()` again.
+- The log cannot show when the PIO OSD appeared.
 
 ## 2026-12-22, later - #32995 and alpha3 rebased onto master
 
