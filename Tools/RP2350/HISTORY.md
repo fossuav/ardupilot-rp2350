@@ -357,10 +357,26 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   alpha3: ChibiOS `RP_QMI_SET_QUAD_ENABLE` (chibios-upstream#897, on
   ArduPilot/ChibiOS#113, alpha pin `284542299c`) sets QE once at boot,
   turned on in RPI_UAVFC's hwdef; load went from 35% to 23% at default
-  parameters. Not yet on #32995, and the bootloader is not built with it,
-  so a new board runs dual I/O for its first boot. Puya's 20 ns minimum chip select
+  parameters. #32995 has it too (2026-12-22, below). The bootloader is not
+  built with it, so a new board runs dual I/O for its first boot. AP-Review
+  notes that the write runs before `start_core1()` holds core 1 in reset,
+  so a core 1 left running by a bootloader jump could fetch from flash
+  meanwhile; not checked whether ours can, and a fix goes upstream first.
+  Puya's 20 ns minimum chip select
   deselect between reads is met with no margin (20 ns on the pins);
   `RP_QMI_MIN_DESELECT_NS` 20 gives 25 ns.
+
+## 2026-12-22 - chibios-upstream #897 merged, folded into #113's backport
+
+Eric's trunk took #897 unchanged as `a755bc44e2`, so #113's commit on top
+moved into its backport, by the rule in README.md. Only #897's change went
+in (same patch-id as its HAL half): trunk's versions of those files also
+carry #765 and #849, which wait for a full refresh. #113 is `d1343f666a`,
+10 commits, force-pushed over `397e3522ea` with an identical tree (local
+`rp2350-113-v17`), so nothing was rebuilt or run again. #32995 was
+fast-forwarded to `778595b58d`, which moves its pin there. Both
+descriptions say #897 has merged. The alpha pin `284542299c` stays: it has
+the same content as the new #113 plus #115.
 
 ## 2026-12-21 - RPI_UAVFC R4 on the bench: Puya flash, XIP on dual I/O until QE is set
 
