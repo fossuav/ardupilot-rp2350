@@ -229,14 +229,22 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   fly. Record: `../ardupilot-pr-analysis/35637/`. Since 2026-12-18 the PR
   widens the GPS velocity check by the receiver's reported speed accuracy
   instead (`GpsHighGVelCheck`, still bit 4), and is three commits at
-  `3df4f0cd91`, AP-Review ACCEPT on 2026-12-20; that head has not flown.
+  `3df4f0cd91`, AP-Review ACCEPT on 2026-12-20; that head first flew on
+  SmallFastDrone's throw quad on 2026-12-22 (log 33, `EK3_GLITCH_RAD` 0,
+  so only its ratios moved; `../ardupilot-pr-analysis/35637/`), not yet
+  on this quad.
   Log 52 flew the old `d768eba227` again, peak velocity ratio 0.46
   (2026-12-22, afternoon, below). Replayed through `8ffdd328b5`, logs
   30, 35 and 52 give the same velocity with the new option on and off, as
   `EK3_GLITCH_RAD` 0 fuses a failed sample anyway: on this quad it moves
   only the test ratios, log 30's float loop 0.77 to where it tripped (1.62
   flown) and log 35's Split-S end 0.86 (3.90 off), and log 52's height
-  steps replay unchanged.
+  steps replay unchanged. At `EK3_GLITCH_RAD` 25, where a failed check is
+  not fused, log 52 is unchanged either way, and log 35 rejects the GPS
+  position as well after its Split-S's glitch, which this PR does not
+  widen: its estimate parts from the flown one by up to 4.2 m/s, then
+  comes back about 6 m in 0.5 s, a lurch Loiter would fly. A flight at 25
+  was discussed, not decided.
 - The quad's GPS is swamped by its ELRS receiver's telemetry, whose
   antenna is an inch from it (2026-12-09, below). That explains its
   reception varying from flight to flight, 6-12 satellites median in

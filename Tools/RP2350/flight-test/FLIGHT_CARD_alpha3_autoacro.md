@@ -7,7 +7,8 @@ antenna on its arm, CRSF on PIOUART0, analog video with the PIO OSD,
 ten AutoAcro commits logs 29-32 flew, plus nine commits:
 
 - #35637 at its PR head `3df4f0cd91` (all three patch-ids match), which
-  has not flown. `EK3_OPTIONS` bit 4 (`GpsHighGVelCheck`) widens the GPS
+  has flown once, on SmallFastDrone's throw quad (2026-12-22, log 33, at
+  `EK3_GLITCH_RAD` 0), and not on this quad. `EK3_OPTIONS` bit 4 (`GpsHighGVelCheck`) widens the GPS
   velocity innovation check by the receiver's reported speed accuracy for
   1.2 s after the IMU shows a manoeuvre, capped at the lag error. It
   replaces the deweighting (`d768eba227`) that logs 34, 35 and 52 flew,
@@ -142,7 +143,10 @@ On every flight:
 - `EK3_VEL_I_GATE` 500 and `FS_EKF_THRESH` 0.8; logs 35 and 52 still had
   1.1, which logs 31-32 used for testing;
 - `EK3_SRC1_POSZ` 3, `EK3_GLITCH_RAD` 0 and `EK3_IMU_MASK` 1, as found:
-  the predictions above assume them;
+  the predictions above assume them. At `EK3_GLITCH_RAD` 25 log 35's
+  replay rejects the GPS position after the Split-S's glitch and then
+  pulls the position about 6 m back in 0.5 s, so do not change it for
+  these flights;
 - `AUTA_FEN_ENAB` 0, `AUTA_SHOWS` 1, `AUTA_START_W` 0, and every other
   `AUTA_` parameter as log 30 flew it;
 - `LOG_BITMASK` 442366, `LOG_FILE_RATEMAX` 100 (the board default),
