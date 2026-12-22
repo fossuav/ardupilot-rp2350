@@ -8,13 +8,13 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 
 ## Open work
 
-- alpha3 carries #32995's head `1c1201a44e`, 99 commits on master
-  `b8362e4470` (2026-12-18, night, below): the fold that put the two pin
-  bumps into #1, so every commit pins #113 `6809535eb3`, and the PIO UART
-  half-duplex echo window into #45. alpha3's pin is `6d91505ce6`, #115 on
-  `6809535eb3`. The commits the flights of 2026-12-11 ran are folded in
-  (2026-12-11, night, below). Its last commit, the PIO UART link speed for
-  MAVLink, stays on its own until a flight runs MAVLink on a PIO UART.
+- alpha3 carries #32995 rebased onto master `1f8b59ae9a` (2026-12-22,
+  below), 102 commits at `0ee2ec8022`, with the 142 commits above it
+  restacked and #35395 at its head `eeae7c673a`. #32995's first 99 commits
+  pin #113 `6809535eb3` and the last three `d1343f666a`; alpha3's pin is
+  `284542299c`, #115 and the Quad Enable change on `6809535eb3`. The Quad
+  Enable commits and the PIO UART link speed for MAVLink stay on their own
+  until a flight runs them. `alpha3-auto-acro` is still on the old base.
 - `alpha3-auto-acro` is `8346ad8e55`: alpha3 `4c6bce5909` with the ten
   AutoAcro commits logs 29-32 flew, #35637 at its head `d768eba227`
   (patch-ids match), and #35649, `FLIGHT_OPTIONS` bit 4, at its head
@@ -365,6 +365,41 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   Puya's 20 ns minimum chip select
   deselect between reads is met with no margin (20 ns on the pins);
   `RP_QMI_MIN_DESELECT_NS` 20 gives 25 ns.
+
+## 2026-12-22, later - #32995 and alpha3 rebased onto master
+
+Master `1f8b59ae9a` is 81 commits past `b8362e4470`; none of the open PRs
+in the stack had merged, and its ChibiOS pin had not moved. #32995 went
+from 102 commits to 102: one conflict, in Copter's `rate_thread.cpp` (the
+separate-core overrun test against master's `fbac2839ba`), its two pin
+commits combined, and one new commit, `0ee2ec8022`. Master's `67c021a871`
+split `get_rate_loop_gyro_instance()` out of a function that was in SRAM,
+and it landed in flash, on the rate thread's and the IMU thread's path; no
+build error says so, as the registry only checks what it names.
+
+alpha3 went from 144 commits above it to 142: #35395's ten commits are now
+its rebased head's, with the port's stack size, separate-core test and
+#34436's notch rate put back in the moved rate thread, using the gyro that
+feeds it. The two Quad Enable commits come from #32995, and #34477's pin
+commit pins `284542299c` directly. Against its master, alpha3 differs from
+the old stack only by master's gyro rate fix.
+
+- Builds, no warnings: Copter on RPI_UAVFC, Pico2 and Laurel (Laurel on
+  #32995 only), Plane on RPI_UAVFC. MatekH743 Copter at #24, past the
+  resolved conflict, is byte-identical to master's.
+- Unit tests: `test_bitmask`, `test_math_double` and `test_rotations` fail,
+  as on master; the rest pass.
+- Autotests, all passed. #32995: RateThreadPrimaryGyroDt,
+  DynamicRpmNotchesRateThread, ThrottleGainBoostRateThread. alpha3: those,
+  RateThreadPostFilterGyroLog, CompassMotFastRate, PIDNotches,
+  DynamicNotches, DynamicRpmNotches, SmartAudioVTX, CRSFVTX,
+  CompassSlotPriorityMismatch, ScriptingLuaImage, ThrowDropYawAlign,
+  QuadPlane's FastRateThread and QHoverPilotDescentSpeed, Plane's
+  FFTPrearms.
+- COM15, from `8346ad8e` to `8d8a2de7`: load 19.2% on both, memory and
+  stacks the same, the rate thread at 3221 Hz, 5 of 5 reboots, the app read
+  back identical, only the parameters written at each boot changed. No
+  motors ran. Not flown.
 
 ## 2026-12-22 - chibios-upstream #897 merged, folded into #113's backport
 
