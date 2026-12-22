@@ -368,7 +368,7 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 
 ## 2026-12-22 - chibios-upstream #897 merged, folded into #113's backport
 
-Eric's trunk took #897 unchanged as `a755bc44e2`, so #113's commit on top
+Upstream trunk took #897 unchanged as `a755bc44e2`, so #113's commit on top
 moved into its backport, by the rule in README.md. Only #897's change went
 in (same patch-id as its HAL half): trunk's versions of those files also
 carry #765 and #849, which wait for a full refresh. #113 is `d1343f666a`,
