@@ -22,7 +22,13 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   `413c721a0e` (five commits patch-identical, the sixth in context lines
   only), the same 20 commits as `8346ad8e55`, which logs 34 and 35 flew
   (2026-12-18, below). It reports "V4.8.0-rp2350-alpha3". Log 52 flew it
-  on the R4 (2026-12-22, afternoon, below).
+  on the R4 (2026-12-22, afternoon, below). `alpha3-auto-acro-35637v2`
+  `8ffdd328b5`, local, is the same with #35637 at its head `3df4f0cd91`
+  (three commits patch-identical) in place of `d768eba227`. It builds
+  without warnings, `test.Copter.Replay`, `AbsorbFastYawCorrections` and
+  Plane's `EK3GPSHighGLaunchYaw` pass on it, and it replaces
+  `alpha3-auto-acro` for the next flight, for which
+  `flight-test/FLIGHT_CARD_alpha3_autoacro.md` is rewritten.
 - `FLIGHT_OPTIONS` bit 4 (#35649) also acts in Guided whenever a script
   flies rate targets, as AutoAcro's figures do, since that path integrates
   the attitude target the option rotates. The PR description names it
@@ -225,7 +231,12 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   instead (`GpsHighGVelCheck`, still bit 4), and is three commits at
   `3df4f0cd91`, AP-Review ACCEPT on 2026-12-20; that head has not flown.
   Log 52 flew the old `d768eba227` again, peak velocity ratio 0.46
-  (2026-12-22, afternoon, below).
+  (2026-12-22, afternoon, below). Replayed through `8ffdd328b5`, logs
+  30, 35 and 52 give the same velocity with the new option on and off, as
+  `EK3_GLITCH_RAD` 0 fuses a failed sample anyway: on this quad it moves
+  only the test ratios, log 30's float loop 0.77 to where it tripped (1.62
+  flown) and log 35's Split-S end 0.86 (3.90 off), and log 52's height
+  steps replay unchanged.
 - The quad's GPS is swamped by its ELRS receiver's telemetry, whose
   antenna is an inch from it (2026-12-09, below). That explains its
   reception varying from flight to flight, 6-12 satellites median in
