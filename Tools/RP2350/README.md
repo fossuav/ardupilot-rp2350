@@ -19,8 +19,10 @@ The branch is linear, on top of ArduPilot master:
 4. this repository's own commits: the top-level README and this
    directory, which never go upstream.
 
-`modules/ChibiOS` points at ArduPilot/ChibiOS#113, the RP2350 ChibiOS
-port, with ArduPilot/ChibiOS#115 (the microSD write #34477 needs) on top.
+`modules/ChibiOS` points at ArduPilot/ChibiOS master, which has the RP2350
+port since #113 merged on 2026-12-23, with ArduPilot/ChibiOS#115 (the
+microSD write #34477 needs) on top. Once #115 merges the pin can be
+master's own.
 That commit is on no ArduPilot/ChibiOS branch. A fresh clone still fetches
 it by SHA from ArduPilot/ChibiOS, because GitHub serves objects across a
 fork network, but only while some branch or tag in that network keeps it;
@@ -29,7 +31,7 @@ if none does, every clone of a release breaks at the submodule step.
 The `rp2350-releases` branch of fossuav/ChibiOS keeps it. Before a release,
 push the pinned commit there; `build_release.sh` refuses to build until the
 pin is that branch's head or a tag. Only ever move the branch forward. If a
-new pin does not descend from the old one (#113 rebased, say), first tag
+new pin does not descend from the old one (rebuilt on a newer master, say), first tag
 the old pin on fossuav/ChibiOS with the release tag that used it, so that
 release still clones.
 
@@ -64,7 +66,7 @@ PRs' heads are on andyp1per, one branch each.
   before building on the PR, and do not move its branch. A reset there is
   gated by this repository's grant, as the hook reads the token from
   `$CLAUDE_PROJECT_DIR`: ask here with `--allow reset`.
-- ChibiOS pushes (#113 is `andyp1per/ChibiOS` `rp2350-clean-v7`; the
+- ChibiOS pushes (#113 was `andyp1per/ChibiOS` `rp2350-clean-v7`; the
   alpha pin is `fossuav/ChibiOS` `rp2350-releases`) go from the
   submodule's own repository (`.git/modules/modules/ChibiOS`, or a
   worktree of it) by URL, as it has no remotes for them and no pre-push
@@ -73,10 +75,9 @@ PRs' heads are on andyp1per, one branch each.
   ChibiOS push needs Andy's go-ahead and is made while a grant he typed is
   live. That hook also matches push commands quoted inside heredoc text,
   so write notes like this one with an editor.
-- Since the fold of 2026-12-11 the ChibiOS bump is in #32995's first
-  commit, so a #113 refresh means a bump commit on top until the next
-  fold. Commits under a bump pin the older ChibiOS, so a setting the new
-  ChibiOS needs goes in before the bump, beside the old one.
+- #32995 has no ChibiOS commit of its own since 2026-12-24: master pins
+  the merged port. A later ChibiOS change reaches it as a pull request to
+  ArduPilot/ChibiOS and a pin update on ArduPilot master.
 - A fold that moves fixups back across many versions of a file (mcuconf,
   the board hwdefs, `DEVELOPMENT.md`) conflicts at every step as a rebase.
   The 2026-12-11 fold was built with `git commit-tree` from per-file
@@ -90,19 +91,20 @@ PRs' heads are on andyp1per, one branch each.
 - The autotest runner finds its repository from its own path: copy
   `.claude/skills/autotest` into a worktree to test that worktree's code.
 
-## How ArduPilot/ChibiOS#113 is kept
+## How the RP2350 port in ArduPilot/ChibiOS is kept
 
-#113's first, large commit is a backport of RP2350 support from
-chibios-upstream trunk; the commits after it are the changes only
-ArduPilot's fork needs. Andy, 2026-12-09: the fork should track upstream,
-with the ArduPilot-only delta small and visible.
+ArduPilot/ChibiOS#113 merged on 2026-12-23. Its first, large commit
+(`2ad1bd2b4f`) is a backport of RP2350 support from chibios-upstream
+trunk; the commits after it are the changes only ArduPilot's fork needs.
+A change now goes in as a new pull request to ArduPilot/ChibiOS. Andy,
+2026-12-09: the fork should track upstream, with the ArduPilot-only delta
+small and visible.
 
-- A fix that trunk has, or should have, goes into the backport commit in
-  trunk's form, not as a commit on top. A bug that is also in trunk gets a
-  chibios-upstream PR; check whether one exists before fixing it only in
-  #113.
-- Trunk may fix a bug differently from a commit on top: check each one
-  against trunk's master, and move what trunk covers into the backport.
+- A fix that trunk has, or should have, goes in as trunk's form of it. A
+  bug that is also in trunk gets a chibios-upstream PR; check whether one
+  exists before fixing it only in the fork.
+- Trunk may fix a bug differently from the fork's own commit: check each
+  one against trunk's master, and move to trunk's version when it has one.
 - Before taking a trunk commit, check which files it touches. The
   ARMv8-M-ML-ALT port stays on its March base, as trunk's later port needs
   RT 8 (no `PORT_SETUP_CONTEXT` in RT 7.0.6), so trunk commits that touch
@@ -113,7 +115,7 @@ with the ArduPilot-only delta small and visible.
   so compare within one run). ArduPilot's SPI behaviour does not change
   unless only RP2350 is affected.
 
-What #113 holds now, and what trunk has that it does not take yet, is in
+What the port holds now, and what trunk has that it does not take yet, is in
 HISTORY.md's open work.
 
 ## Writing about the port

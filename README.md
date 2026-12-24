@@ -150,11 +150,11 @@ The bootloaders are prebuilt in `Tools/bootloaders/`, and the firmware build emb
 
 ## What Is Included
 
-The branch is ArduPilot master as of 2026-12-22 with the RP2350 port and the fixes below on top. All of them are open pull requests to ArduPilot except the entries marked merged, which the branch has from master, and those marked local, each of which says where it is headed. Releases are built by `Tools/RP2350/build_release.sh`; [Tools/RP2350/README.md](Tools/RP2350/README.md) describes how the branch and its releases are kept.
+The branch is ArduPilot master as of 2026-12-24 with the RP2350 port and the fixes below on top. All of them are open pull requests to ArduPilot except the entries marked merged, which the branch has from master, and those marked local, each of which says where it is headed. Releases are built by `Tools/RP2350/build_release.sh`; [Tools/RP2350/README.md](Tools/RP2350/README.md) describes how the branch and its releases are kept.
 
 ### The port
 
-- RP2350 Port ([#32995](https://github.com/ArduPilot/ardupilot/pull/32995)): ChibiOS SMP across both cores with the rate loop on core 1, hardware and PIO UARTs, PWM, OneShot, PIO DShot with bidirectional DShot and ESC passthrough, the PIO analog OSD (`OSD_TYPE` 6), parameter storage in flash, the bootloader, and the Pico2, Laurel and RPI_UAVFC boards. RPI_UAVFC has six servo outputs besides its four motor outputs: the Spare IO pads GP1-GP3 as outputs 5-7, the LED connector as output 8, and with `BRD_ALT_CONFIG` 1 the ESC connector's TEL pin and the DVTX connector's SBUS pin as outputs 9 and 10. It needs the RP2350 ChibiOS port ([ChibiOS#113](https://github.com/ArduPilot/ChibiOS/pull/113)), which the `modules/ChibiOS` submodule carries.
+- RP2350 Port ([#32995](https://github.com/ArduPilot/ardupilot/pull/32995)): ChibiOS SMP across both cores with the rate loop on core 1, hardware and PIO UARTs, PWM, OneShot, PIO DShot with bidirectional DShot and ESC passthrough, the PIO analog OSD (`OSD_TYPE` 6), parameter storage in flash, the bootloader, and the Pico2, Laurel and RPI_UAVFC boards. RPI_UAVFC has six servo outputs besides its four motor outputs: the Spare IO pads GP1-GP3 as outputs 5-7, the LED connector as output 8, and with `BRD_ALT_CONFIG` 1 the ESC connector's TEL pin and the DVTX connector's SBUS pin as outputs 9 and 10. Its RP2350 ChibiOS port ([ChibiOS#113](https://github.com/ArduPilot/ChibiOS/pull/113)) merged on 2026-12-23, and the branch has it from ArduPilot's ChibiOS master.
 
 ### microSD and logging
 
