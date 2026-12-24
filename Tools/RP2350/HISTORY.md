@@ -8,27 +8,21 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 
 ## Open work
 
-- alpha3 carries #32995 rebased onto master `1f8b59ae9a` (2026-12-22,
-  below), 102 commits at `0ee2ec8022`, with the 142 commits above it
-  restacked and #35395 at its head `eeae7c673a`. #32995's first 99 commits
-  pin #113 `6809535eb3` and the last three `d1343f666a`; alpha3's pin is
-  `284542299c`, #115 and the Quad Enable change on `6809535eb3`. The Quad
-  Enable commits flew in log 52 on the R4 (2026-12-22, afternoon, below),
-  so they can fold; the PIO UART link speed for MAVLink stays on its own
-  until a flight runs it.
-- `alpha3-auto-acro` is `a86e4919d7`: alpha3 `5e0083bde2` with the ten
-  AutoAcro commits logs 29-32 flew, #35637 at its old head `d768eba227`
-  (patch-ids match), and #35649, `FLIGHT_OPTIONS` bit 4, at its head
-  `413c721a0e` (five commits patch-identical, the sixth in context lines
-  only), the same 20 commits as `8346ad8e55`, which logs 34 and 35 flew
-  (2026-12-18, below). It reports "V4.8.0-rp2350-alpha3". Log 52 flew it
-  on the R4 (2026-12-22, afternoon, below). `alpha3-auto-acro-35637v2`
-  `8ffdd328b5`, local, is the same with #35637 at its head `3df4f0cd91`
-  (three commits patch-identical) in place of `d768eba227`. It builds
-  without warnings, `test.Copter.Replay`, `AbsorbFastYawCorrections` and
-  Plane's `EK3GPSHighGLaunchYaw` pass on it, and it replaces
-  `alpha3-auto-acro` for the next flight, for which
-  `flight-test/FLIGHT_CARD_alpha3_autoacro.md` is rewritten.
+- alpha3 carries #32995 at `055b10d0f6`, 100 commits on master
+  `8463fe86f8` of 2026-12-24, with the 148 commits above it restacked
+  (2026-12-24, below). Master pins the merged ArduPilot/ChibiOS#113, so
+  the PR has no pin commit; alpha3's pin is `646c2da627`, #115 on it. The
+  restack changes no code of ours, but its master commits and ChibiOS #117
+  have not run on hardware. The Quad Enable commits flew in log 52 on the
+  R4 (2026-12-22, afternoon, below), so they can fold; the PIO UART link
+  speed for MAVLink stays on its own until a flight runs it.
+- `alpha3-auto-acro` is `47ec4e2dff`: alpha3 with the ten AutoAcro commits
+  logs 29-32 flew, #35637 at its head `3df4f0cd91` and #35649,
+  `FLIGHT_OPTIONS` bit 4, at its head `413c721a0e`, the same 19 patches as
+  `8ffdd328b5`. It reports "V4.8.0-rp2350-alpha3". `8ffdd328b5` flew in
+  log 59 on the R4 (`../ardupilot-pr-analysis/32995/`, 2026-12-22). It is
+  the build for the next flight, by
+  `flight-test/FLIGHT_CARD_alpha3_autoacro.md`.
 - `FLIGHT_OPTIONS` bit 4 (#35649) also acts in Guided whenever a script
   flies rate targets, as AutoAcro's figures do, since that path integrates
   the attitude target the option rotates. The PR description names it
@@ -88,7 +82,7 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   leaves headroom with `ATTITUDE_FAST` and PID logging, which this
   contradicts.
 - chibios-upstream: #792-#796, and Eric's RTC alarm fixes #772 and #802,
-  are merged and in #113's backport (#802 answered the comment on
+  are merged and in ArduPilot/ChibiOS master's port (#802 answered the comment on
   repeating alarms more than 366 days apart; 2026-12-13, below). Seven
   more RP commits on trunk since `c018723beb` wait for a full refresh
   with bench tests: USB #744, #774 and #775 (endpoint zero, beside
@@ -98,9 +92,9 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   #818 (PAL callback and parameter sampled together) merged and are in
   the backport (2026-12-13, evening, below). Issue #816, the SIO TX-end,
   I2C, PWM and other SMP races, is assigned to Eric (2026-12-13, night,
-  below); take each fix into the backport as it merges. None of them
+  below); take each fix into ArduPilot/ChibiOS as it merges. None of them
   reaches ArduPilot as #32995 places the drivers. Taking trunk's #241
-  into #113 would need `port_lock()` removed from ArduPilot's
+  into the fork would need `port_lock()` removed from ArduPilot's
   `c1_main()` in step.
 - #794 found that an overrun on the RP SSP drops the frame, so the RX
   DMA stays one short and the transfer hangs rather than completing.
@@ -409,6 +403,39 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   4-6 times higher, and clipped twice braking at low throttle in Loiter,
   where the R3 reached the same peaks without a clip. Check how the board
   is mounted before the next display.
+
+## 2026-12-24 - ArduPilot/ChibiOS#113 merged, alpha3 restacked on #32995
+
+#113 merged on 2026-12-23 as `db3bff87bd`, and ArduPilot master took it in
+`8463fe86f8`. #32995 was rebased onto that as `055b10d0f6`: its two pin
+commits dropped, the other 100 patch-identical.
+
+- The alpha pin is `646c2da627`: #115's one commit, still open, on
+  `db3bff87bd` (local ChibiOS branch `rp2350-alpha-pin-20261224`). Against
+  the old pin `284542299c` it adds only ArduPilot/ChibiOS#117, bounded
+  waits in the STM32 SDMMC driver. It does not descend from the old pin.
+- alpha3 went from `b3862086cb` to `ae6774b8fb`: 147 of its 148 commits
+  patch-identical by `git range-diff`, the other the pin commit, which was
+  the only conflict. `alpha3-auto-acro` went from `8ffdd328b5` to
+  `47ec4e2dff`, on top of it, all 19 identical. The old heads are the
+  local `pre-restack/...-20261224` branches.
+- #35358 stays at the version that flew; its head is now `7d4e8c1a5b`.
+- Builds, no warnings: alpha3's Copter on RPI_UAVFC and Pico2 and Plane on
+  RPI_UAVFC; `alpha3-auto-acro`'s Copter on RPI_UAVFC, Laurel and
+  MatekH743. RPI_UAVFC has the same 1140 functions in SRAM as `8ffdd328b5`.
+- Unit tests, on `alpha3-auto-acro`: `test_bitmask`, `test_math_double` and
+  `test_rotations` fail, as on 2026-12-22; the other 81 pass.
+- Autotests, all passed. alpha3: RateThreadPrimaryGyroDt,
+  DynamicRpmNotchesRateThread, ThrottleGainBoostRateThread,
+  RateThreadPostFilterGyroLog, CompassMotFastRate, PIDNotches,
+  DynamicNotches, DynamicRpmNotches, SmartAudioVTX, CRSFVTX,
+  CompassSlotPriorityMismatch, ScriptingLuaImage (SITL built with
+  `--define AP_SCRIPTING_LUA_IMAGE_ENABLED=1`; without it the test fails),
+  ThrowDropYawAlign, QuadPlane's FastRateThread and
+  QHoverPilotDescentSpeed, Plane's FFTPrearms. `alpha3-auto-acro`:
+  Copter's Replay and AbsorbFastYawCorrections, Plane's
+  EK3GPSHighGLaunchYaw.
+- Not run on a board, and not flown.
 
 ## 2026-12-22, afternoon - log 52: the R4's first flight, on the new base
 
