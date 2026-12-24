@@ -3,8 +3,10 @@
 Four flights on the RPI_UAVFC quad (iFlight 5", M10 GPS with the ELRS
 antenna on its arm, CRSF on PIOUART0, analog video with the PIO OSD,
 `OSD_TYPE` 6), now on Raspberry Pi's R4 board (`EDA96A12`), on
-`alpha3-auto-acro` at `8ffdd328b5`. That is alpha3 `5e0083bde2` with the
-ten AutoAcro commits logs 29-32 flew, plus nine commits:
+`alpha3-auto-acro` at `47ec4e2dff`. That is `8ffdd328b5`, on which the
+replays below were run, restacked on master of 2026-12-24 with the same
+patches (`../HISTORY.md`, 2026-12-24): alpha3 `ae6774b8fb` with the ten
+AutoAcro commits logs 29-32 flew, plus nine commits:
 
 - #35637 at its PR head `3df4f0cd91` (all three patch-ids match), which
   has flown once, on SmallFastDrone's throw quad (2026-12-22, log 33, at
@@ -52,8 +54,8 @@ data if a flight goes wrong.
 ## Build
 
 ```bash
-git checkout alpha3-auto-acro             # 8ffdd328b5, as pushed
-git submodule update --init --recursive   # ChibiOS 284542299c
+git checkout alpha3-auto-acro             # 47ec4e2dff
+git submodule update --init --recursive   # ChibiOS 646c2da627
 git rev-parse --short=8 HEAD
 mkdir -p ~/rp2350-flight/alpha3-autoacro-35637v2
 
@@ -63,8 +65,7 @@ cp build/RPI_UAVFC/bin/arducopter.apj ~/rp2350-flight/alpha3-autoacro-35637v2/
 cp build/RPI_UAVFC/bin/arducopter ~/rp2350-flight/alpha3-autoacro-35637v2/arducopter.elf
 ```
 
-`build/RPI_UAVFC/bin` already holds this build (2026-12-22, `GIT_VERSION`
-`8ffdd328`, ChibiOS `28454229`, no warnings). Flash with
+Flash with
 `Tools/scripts/uploader.py --port <port> arducopter.apj`.
 
 Scripts: leave the SD card's scripts as they flew from 2026-12-11 to
@@ -158,7 +159,7 @@ As found: `EK3_OPTIONS` `____` `FLIGHT_OPTIONS` `____`
 
 ## Ground check, after the flash
 
-- [ ] Messages report `V4.8.0-rp2350-alpha3 (8ffdd328)`, ChibiOS `28454229`
+- [ ] Messages report `V4.8.0-rp2350-alpha3 (47ec4e2d)`, ChibiOS `646c2da6`
 - [ ] AutoAcro loads without error ("AutoAcro display loaded")
 - [ ] RC7 low; RC, modes and the e-stop switch respond correctly
 - [ ] The OSD has appeared on the goggles
