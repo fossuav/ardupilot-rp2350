@@ -8,15 +8,16 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 
 ## Open work
 
-- alpha3 carries #32995 at `055b10d0f6`, 100 commits on master
-  `8463fe86f8` of 2026-12-24, with the 148 commits above it restacked
-  (2026-12-24, below). Master pins the merged ArduPilot/ChibiOS#113, so
-  the PR has no pin commit; alpha3's pin is `646c2da627`, #115 on it. The
-  restack changes no code of ours, but its master commits and ChibiOS #117
-  have not run on hardware. The Quad Enable commits flew in log 52 on the
-  R4 (2026-12-22, afternoon, below), so they can fold; the PIO UART link
+- alpha3 carries #32995 at `929798d38f`, 143 commits on master
+  `8463fe86f8` of 2026-12-24, with the 152 commits above it restacked
+  (2026-12-26, below). Master pins the merged ArduPilot/ChibiOS#113, so
+  the PR has no pin commit; alpha3's pin is `646c2da627`, #115 on it. Not
+  run on hardware: master's commits, ChibiOS #117, and the PR's commits of
+  2026-12-25, which change DShot, the PIO UARTs and the bootloader. Bench
+  those before a flight. The Quad Enable commits flew in log 52 on the R4
+  (2026-12-22, afternoon, below), so they can fold; the PIO UART link
   speed for MAVLink stays on its own until a flight runs it.
-- `alpha3-auto-acro` is `47ec4e2dff`: alpha3 with the ten AutoAcro commits
+- `alpha3-auto-acro` is `73fa094d61`: alpha3 with the ten AutoAcro commits
   logs 29-32 flew, #35637 at its head `3df4f0cd91` and #35649,
   `FLIGHT_OPTIONS` bit 4, at its head `413c721a0e`, the same 19 patches as
   `8ffdd328b5`. It reports "V4.8.0-rp2350-alpha3". `8ffdd328b5` flew in
@@ -121,20 +122,14 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   suggests it is stuck behind a message that never sends, but no
   streamed message is too big for 255 bytes. Reproduce it on the bench
   with J3 wired to the Debug Probe's UART (COM10).
-- A PIO UART returns 0 from `get_baud_rate()`, and takes `begin(0)` as
-  57600 baud where UARTDriver keeps the rate. Lua's `port:begin()` with
-  no baud rate and CRSF's telemetry and handshake checks read these.
-  Found 2026-12-08, not fixed.
 - Issue #4 (alpha1, RPI_UAVFC R3): the receiver and GPS lose 5 V as soon
   as a battery is connected, though Betaflight powers them. The reporter
   suspects the R3 board's ideal diode and is to try a production board on
   2026-12-10. On the COM15 board over SWD, GPIO18 and GPIO19 are SIO
   outputs driven high with their pads reading high, and Betaflight drives
   both high too, so the firmware is not the cause, whichever is which.
-  Which is which is still open: Betaflight swapped theirs to GPIO19 for
-  5 V on 2026-10-01 (betaflight/config#1202), where our hwdef has
-  GPIO18. Meter the VID connector's 9 V while toggling `RELAY3` with a
-  battery in.
+  GPIO18 is the 9 V rail (`RELAY2`) and GPIO19 the 5 V rail (`RELAY3`),
+  as #32995 has them since 2026-12-25; the names were swapped before.
 - #35358: tridge requested changes on 2026-12-08: the helper into
   AP_Math with a unit test, as `calculate_sinf_cosf_fast()`. The plan
   (`../ardupilot-pr-analysis/35358/`) builds it on `sincosf()`, with an
@@ -409,6 +404,34 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   had no clips, and its hover read 10.7, 13.5 and 11.0 m/s2 against log
   52's 12.3, 19.8 and 13.3 and log 35's 7.8, 13.3 and 8.5. Whether the
   mounting was changed in between is not recorded.
+
+## 2026-12-26 - alpha3 restacked on #32995's commits of 2026-12-25
+
+#32995 went from `055b10d0f6` to `929798d38f`, 143 commits on the same
+master, `8463fe86f8`.
+
+- alpha3 went from `364a3b3d9c` to `958761d702`, before this record: 149 of
+  its 150 commits patch-identical by `git range-diff`, the other, "don't
+  hold the rate thread for oneshot pulses", in context lines only. The
+  records of log 59 and the flight card's 50 m start, committed locally on
+  2026-12-22 and missed by the restack of 2026-12-24, are on top.
+  `alpha3-auto-acro` went from `47ec4e2dff` to `73fa094d61`, all 19
+  identical. The old heads are the local `pre-rebase/...-20261225-origin`
+  branches.
+- The PR now reports a PIO UART's baud rate and keeps it on `begin(0)`,
+  which was open here since 2026-12-08, and names RPI_UAVFC's 5 V and 9 V
+  enables the right way round.
+- Builds, no warnings: alpha3's Copter on RPI_UAVFC, Pico2 and Laurel, and
+  Plane, Rover and the bootloader on RPI_UAVFC; `alpha3-auto-acro`'s Copter
+  on RPI_UAVFC, Laurel and MatekH743. Only the heads were built.
+- Autotests, all passed, on `alpha3-auto-acro`: Copter's
+  RateThreadPrimaryGyroDt, DynamicRpmNotchesRateThread,
+  ThrottleGainBoostRateThread, RateThreadPostFilterGyroLog, PIDNotches,
+  DynamicNotches, DynamicRpmNotches, CompassMotFastRate, ThrowDropYawAlign,
+  CRSFVTX, SmartAudioVTX, AbsorbFastYawCorrections and Replay; QuadPlane's
+  FastRateThread and QHoverPilotDescentSpeed; Plane's FFTPrearms and
+  EK3GPSHighGLaunchYaw. Unit tests and ScriptingLuaImage were not run.
+- Not run on a board, and not flown.
 
 ## 2026-12-24 - ArduPilot/ChibiOS#113 merged, alpha3 restacked on #32995
 
