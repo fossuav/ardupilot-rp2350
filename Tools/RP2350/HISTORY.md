@@ -11,19 +11,24 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 - alpha3 carries #32995 at `929798d38f`, 143 commits on master
   `8463fe86f8` of 2026-12-24, with the 152 commits above it restacked
   (2026-12-26, below). Master pins the merged ArduPilot/ChibiOS#113, so
-  the PR has no pin commit; alpha3's pin is `646c2da627`, #115 on it. Not
-  run on hardware: master's commits, ChibiOS #117, and the PR's commits of
-  2026-12-25, which change DShot, the PIO UARTs and the bootloader. Bench
-  those before a flight. The Quad Enable commits flew in log 52 on the R4
+  the PR has no pin commit; alpha3's pin is `646c2da627`, #115 on it. It
+  flew in log 63 (2026-12-28, below), which ran the PR's commits of
+  2026-12-25 for DShot600 and the CRSF PIO UART in normal running only.
+  Their fault and reconfiguration paths (a silent ESC, a PIO UART
+  restarted, closed or given new options), NeoPixel, the bootloader and
+  ChibiOS #117 (STM32 only) have not been shown to run. The Quad Enable
+  commits flew in log 52 on the R4
   (2026-12-22, afternoon, below), so they can fold; the PIO UART link
   speed for MAVLink stays on its own until a flight runs it.
-- `alpha3-auto-acro` is `73fa094d61`: alpha3 with the ten AutoAcro commits
+- `alpha3-auto-acro` is `6a64860f96`: alpha3 `79ccc6bd47` with the ten AutoAcro commits
   logs 29-32 flew, #35637 at its head `3df4f0cd91` and #35649,
   `FLIGHT_OPTIONS` bit 4, at its head `413c721a0e`, the same 19 patches as
   `8ffdd328b5`. It reports "V4.8.0-rp2350-alpha3". `8ffdd328b5` flew in
-  log 59 on the R4 (2026-12-22, evening, below). It is the build for the
-  next flight, by `flight-test/FLIGHT_CARD_alpha3_autoacro.md`, whose
-  flights 1-3 are still to fly: log 59 went straight to the display.
+  log 59 on the R4 (2026-12-22, evening, below) and `6a64860f96` in log 63
+  (2026-12-28, below). Flights 1-3 of
+  `flight-test/FLIGHT_CARD_alpha3_autoacro.md` are still to fly: both logs
+  went straight to the display, with `FS_EKF_THRESH` 1.1 and
+  `FLIGHT_OPTIONS` bit 4 on.
 - `FLIGHT_OPTIONS` bit 4 (#35649) also acts in Guided whenever a script
   flies rate targets, as AutoAcro's figures do, since that path integrates
   the attitude target the option rotates. The PR description names it
@@ -46,7 +51,9 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   started at 32.9 m, flew seven moves and aborted at the PivotLoop's 20 m
   gate at 17.1 m, which GPS agreed with: start at 40 m. Log 59 (2026-12-22,
   evening, below) started at 40.4 m, flew to move 13 and aborted at
-  LoopSpin's gate, 24.4 m against the 31.0 it asked: start at 50 m.
+  LoopSpin's gate, 24.4 m against the 31.0 it asked: start at 50 m. Log 63
+  (2026-12-28, below) flew two displays from 34.2 and 32.9 m and both
+  aborted at the same gate, at 22.2 and 26.3 m.
 - AutoAcro has no wind estimate on the quad, as `EK3_DRAG_MCOEF` is 0.
   Logs 29-32 fit 0.29-0.31 (2026-12-11, evening, below); the Marmotts
   flew 0.20-0.22 from 2026-09-28 with clean EKF-against-GPS. Setting 0.30
@@ -403,7 +410,67 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   is mounted before the next display. Log 59 (2026-12-22, evening, below)
   had no clips, and its hover read 10.7, 13.5 and 11.0 m/s2 against log
   52's 12.3, 19.8 and 13.3 and log 35's 7.8, 13.3 and 8.5. Whether the
-  mounting was changed in between is not recorded.
+  mounting was changed in between is not recorded. Log 63 (2026-12-28,
+  below) had no clips either, but its hover Z read 16.7.
+
+## 2026-12-28 - log 63: #32995 at 929798d38f flown, two displays to move 13
+
+Log 63 (`STAT_BOOTCNT` 70) is the first flight of `alpha3-auto-acro`
+`6a64860f96`: alpha3 `79ccc6bd47`, #32995 at `929798d38f`, ChibiOS
+`646c2da627`. It is the R4 quad on log 59's parameters but for the gyro
+calibration, ground pressure and statistics, so `FS_EKF_THRESH` was still
+1.1 and `FLIGHT_OPTIONS` bit 4 on, and the flight card's flights 1-3 were
+not flown. 172 s airborne: Loiter, a display, Loiter, a second display,
+Loiter, landed.
+
+The port ran as before:
+
+| In flight | Log 52 | Log 59 | Log 63 |
+|---|---|---|---|
+| Load, core0 / core1 median | 61% / 66% | 61% / 66% | 61% / 66% |
+| `PM.Load` | 41% | 41% | 40% |
+| XIP hit rate, median | 84.7% | 85.1% | 84.9% |
+| Rate loop, worst step | 0.90 ms | 0.87 ms | 0.89 ms |
+| Long loops, internal errors | 0 | 0 | 0 |
+| Log drops after boot | 0 | 0 | 0 |
+| ESC error rate, worst | 0% | 0.02% | 0.01% |
+| IMU clips | 5 | 0 | 0 |
+
+RC link quality held 100%, with no bytes dropped on the CRSF or GPS UARTs.
+The RunCam UART dropped some, as in logs 52 and 59. `c1_main` has 536
+bytes of stack free, unchanged. The rate loop's worst step while armed was
+2.18 ms, 0.1 s after arming and before take-off.
+
+What this covers of the PR's 2026-12-25 commits is DShot600 to four
+answering ESCs and a CRSF PIO UART left open. Nothing in the log shows a
+silent ESC, a PIO UART restarted, closed or given new options, or NeoPixel
+running, and it does not say which bootloader was on the board.
+
+Both displays completed 13 of 20 moves and aborted at LoopSpin's gate, 31.0
+m above home, because they started low. GPS altitude agreed with the EKF's
+height to about 2 m at both gates.
+
+| | Log 59 | Log 63, first | Log 63, second |
+|---|---|---|---|
+| Start, above home | 40.4 m | 34.2 m | 32.9 m |
+| At LoopSpin's gate | 24.4 m | 22.2 m | 26.3 m |
+| At the PivotLoop's gate (20 m) | 29.5 m | 20.0 m | 21.3 m |
+| `XKF4.SV`, peak | 0.44 | 0.45 | 0.46 |
+| Lowest pack voltage | 18.98 V | 20.76 V | 20.32 V |
+
+- EKF against GPS was -0.02 m/s mean, with no "GPS Glitch" and no height
+  step over 1 m. The receiver's speed accuracy peaked at 2.79 m/s, above
+  log 52's 2.58, which did glitch, so the peak alone does not decide it.
+- Not replayed with `EK3_OPTIONS` 0, so what #35637 changed here is not
+  known.
+- GPS was slow and weak: first 3D fix 111 s after boot, then "High GPS
+  HDOP" for about 3 minutes, 10 satellites at arming against 14 in logs 52
+  and 59, and 8 at the lowest in the displays. The cause is not known.
+- Hover vibration was 10.7, 16.6 and 16.7 m/s2 on X, Y and Z, against log
+  59's 11.5, 13.8 and 12.0 by the same measure.
+- "PreArm: Check mag field (xy diff:248>150)" showed once, 47 s before
+  arming. The compass is still not calibrated on the R4.
+- 308 mAh at the end by the current input.
 
 ## 2026-12-26 - alpha3 restacked on #32995's commits of 2026-12-25
 
