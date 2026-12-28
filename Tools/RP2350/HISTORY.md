@@ -8,20 +8,17 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 
 ## Open work
 
-- alpha3 carries #32995 at `929798d38f`, 143 commits on master
-  `8463fe86f8` of 2026-12-24, with the 152 commits above it restacked
-  (2026-12-26, below). Master pins the merged ArduPilot/ChibiOS#113, so
-  the PR has no pin commit; alpha3's pin is `646c2da627`, #115 on it. It
-  flew in log 63 (2026-12-28, below), which ran the PR's commits of
-  2026-12-25 for DShot600 and the CRSF PIO UART in normal running only.
-  Their fault and reconfiguration paths (a silent ESC, a PIO UART
-  restarted, closed or given new options), NeoPixel, the bootloader and
-  ChibiOS #117 (STM32 only) have not been shown to run. The Quad Enable
-  commits flew in log 52 on the R4
-  (2026-12-22, afternoon, below), so they can fold; the PIO UART link
-  speed for MAVLink stays on its own until a flight runs it.
-- `alpha3-auto-acro` is `6a64860f96`: alpha3 `79ccc6bd47` with the ten AutoAcro commits
-  logs 29-32 flew, #35637 at its head `3df4f0cd91` and #35649,
+- alpha3 carries #32995 at `36ac47e780`, 111 commits on master
+  `8463fe86f8` of 2026-12-24, folded from 143 with the same tree
+  (2026-12-28, later, below), with the commits above it restacked. Master
+  pins the merged ArduPilot/ChibiOS#113, so the PR has no pin commit;
+  alpha3's pin is `646c2da627`, #115 on it. The tree flew in log 63
+  (2026-12-28, below), which ran DShot600 and the CRSF PIO UART in normal
+  running only. The paths for a silent ESC and for a PIO UART restarted,
+  closed or given new options, NeoPixel, the bootloader and ChibiOS #117
+  (STM32 only) have not been shown to run.
+- `alpha3-auto-acro` is `f7f8f6926a`, the tree of `6a64860f96`: alpha3
+  `c66173f070` with the ten AutoAcro commits logs 29-32 flew, #35637 at its head `3df4f0cd91` and #35649,
   `FLIGHT_OPTIONS` bit 4, at its head `413c721a0e`, the same 19 patches as
   `8ffdd328b5`. It reports "V4.8.0-rp2350-alpha3". `8ffdd328b5` flew in
   log 59 on the R4 (2026-12-22, evening, below) and `6a64860f96` in log 63
@@ -412,6 +409,26 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   52's 12.3, 19.8 and 13.3 and log 35's 7.8, 13.3 and 8.5. Whether the
   mounting was changed in between is not recorded. Log 63 (2026-12-28,
   below) had no clips either, but its hover Z read 16.7.
+
+## 2026-12-28, later - #32995 folded to 111 commits, alpha3 restacked on it
+
+#32995 went from `929798d38f`, 143 commits, to `36ac47e780`, 111 on the
+same master, `8463fe86f8`, with the same tree. It was pushed the same day.
+
+- Folded: the commits log 63 ran, the documentation, tool and registry
+  corrections, and the silent ESC and PIO UART changes. Log 63 did not run
+  the new paths of those last two; Andy decided that DShot and RC on a PIO
+  UART flying with nothing broken was enough. The refusal of hardware UART
+  options, NeoPixel, the OSD's late release, the bootloader, the exception
+  reset and Laurel's OSD default stay as their own commits.
+- #1-106 leave STM32 output unchanged and #107-111 change it. 96 builds of
+  the new commits passed with no warnings. Map, builds and script:
+  `../ardupilot-pr-analysis/32995/tools/fold-20261228/`.
+- alpha3 went from `2c0ac3f2c3` to `4a5114c15d`, before this record, and
+  `alpha3-auto-acro` from `6a64860f96` to `f7f8f6926a`. Every commit keeps
+  its tree, message, author and dates, so nothing was rebuilt. The old heads
+  are the local `pre-rebase/alpha3-20261228` and
+  `pre-rebase/auto-acro-20261228`.
 
 ## 2026-12-28 - log 63: #32995 at 929798d38f flown, two displays to move 13
 
