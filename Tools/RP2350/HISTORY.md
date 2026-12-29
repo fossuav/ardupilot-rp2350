@@ -8,24 +8,23 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 
 ## Open work
 
-- alpha3 carries #32995 at `36ac47e780`, 111 commits on master
-  `8463fe86f8` of 2026-12-24, folded from 143 with the same tree
-  (2026-12-28, later, below), with the commits above it restacked. Master
-  pins the merged ArduPilot/ChibiOS#113, so the PR has no pin commit;
-  alpha3's pin is `646c2da627`, #115 on it. The tree flew in log 63
-  (2026-12-28, below), which ran DShot600 and the CRSF PIO UART in normal
-  running only. The paths for a silent ESC and for a PIO UART restarted,
-  closed or given new options, NeoPixel, the bootloader and ChibiOS #117
-  (STM32 only) have not been shown to run.
-- `alpha3-auto-acro` is `f7f8f6926a`, the tree of `6a64860f96`: alpha3
-  `c66173f070` with the ten AutoAcro commits logs 29-32 flew, #35637 at its head `3df4f0cd91` and #35649,
-  `FLIGHT_OPTIONS` bit 4, at its head `413c721a0e`, the same 19 patches as
-  `8ffdd328b5`. It reports "V4.8.0-rp2350-alpha3". `8ffdd328b5` flew in
-  log 59 on the R4 (2026-12-22, evening, below) and `6a64860f96` in log 63
-  (2026-12-28, below). Flights 1-3 of
-  `flight-test/FLIGHT_CARD_alpha3_autoacro.md` are still to fly: both logs
-  went straight to the display, with `FS_EKF_THRESH` 1.1 and
-  `FLIGHT_OPTIONS` bit 4 on.
+- alpha3 carries #32995 at `07b21b6bc6`, 107 commits on master `c48f309951`
+  (2026-12-29, below), with the commits above it restacked. Master pins the
+  merged ArduPilot/ChibiOS#113, so the PR has no pin commit; alpha3's pin
+  is `646c2da627`, #115 on it. This base has not flown. The one before it
+  flew in log 63 (2026-12-28, below), which ran DShot600 and the CRSF PIO
+  UART in normal running only. The paths for a silent ESC and for a PIO
+  UART restarted, closed or given new options, NeoPixel, the bootloader and
+  ChibiOS #117 (STM32 only) have not been shown to run.
+- `alpha3-auto-acro` is `15eef63d93`: alpha3 `c6a548dce1` with the ten
+  AutoAcro commits logs 29-32 flew, #35637 at its head `fa460314cd` and
+  #35649, `FLIGHT_OPTIONS` bit 4, at its head `413c721a0e`. The 19 patches
+  are those of `8ffdd328b5` but for #35637's autotest. It reports
+  "V4.8.0-rp2350-alpha3". `8ffdd328b5` flew in log 59 on the R4
+  (2026-12-22, evening, below) and `6a64860f96` in log 63 (2026-12-28,
+  below). Flights 1-3 of `flight-test/FLIGHT_CARD_alpha3_autoacro.md` are
+  still to fly: both logs went straight to the display, with
+  `FS_EKF_THRESH` 1.1 and `FLIGHT_OPTIONS` bit 4 on.
 - `FLIGHT_OPTIONS` bit 4 (#35649) also acts in Guided whenever a script
   flies rate targets, as AutoAcro's figures do, since that path integrates
   the attitude target the option rotates. The PR description names it
@@ -409,6 +408,33 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   52's 12.3, 19.8 and 13.3 and log 35's 7.8, 13.3 and 8.5. Whether the
   mounting was changed in between is not recorded. Log 63 (2026-12-28,
   below) had no clips either, but its hover Z read 16.7.
+
+## 2026-12-29 - #32995 at 107 commits on a newer master, alpha3 restacked on it
+
+#32995 went from `36ac47e780`, 111 commits on master `8463fe86f8`, to
+`07b21b6bc6`, 107 on `c48f309951`, and was pushed the same day.
+
+- Three commits merged on their own and arrive with master: #35852, the
+  rate thread's signal after the unlock, #35854, the SPI clock guard, and
+  #35855, `Scheduler::delay()`.
+- "make UART thread start-up safe to race" is dropped: `_begin()` creates the
+  thread unconditionally, so nothing reaches the check. Without it,
+  RPI_UAVFC started its ports in all 20 bench boots, 5 of them simulated
+  power-ons. Record: `../ardupilot-pr-analysis/32995/bench-2026-12-29.md`.
+- Only #107, RCOutput's DMA handle checks, changes STM32 output, +16 B on
+  MatekF405. #35853 proposes most of it on its own.
+- alpha3 went from `c6876fb5e0` to `b87df44b36`, before this record, and
+  `alpha3-auto-acro` from `f7f8f6926a` to `15eef63d93`. alpha3's tree is the
+  old one merged with master, less the UART commit. Auto-acro takes
+  #35637's test from its new head, as master now has one Replay test per
+  case.
+- Copter and Plane for RPI_UAVFC and Copter for Pico2 build on alpha3, and
+  Copter for RPI_UAVFC on auto-acro, with no warnings. On auto-acro in
+  SITL, Copter's ReplayGPSHighGVelCheck, ReplayGPS,
+  AbsorbFastYawCorrections and ScriptingLuaImage (built with images on) and
+  Plane's EK3GPSHighGLaunchYaw pass.
+- The old heads are the local `pre-rebase/alpha3-20261229` and
+  `pre-rebase/auto-acro-20261229`. Neither new head has flown.
 
 ## 2026-12-28, later - #32995 folded to 111 commits, alpha3 restacked on it
 
