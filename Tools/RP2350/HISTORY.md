@@ -11,9 +11,10 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 - alpha3 carries #32995 at `146bfa5c1e`, 107 commits on master `460f76262d`
   (2026-12-30, below), with the commits above it restacked. Master pins the
   merged ArduPilot/ChibiOS#113, so the PR has no pin commit; alpha3's pin
-  is `646c2da627`, #115 on it. Neither this base nor
-  the 2026-12-29 one has flown. The one before those flew in log 63 (2026-12-28, below), which ran DShot600 and the CRSF PIO
-  UART in normal running only. The paths for a silent ESC and for a PIO
+  is `646c2da627`, #115 on it. Neither this base nor the
+  2026-12-29 one has flown. The one before those flew in log 63
+  (2026-12-28, below), which ran DShot600 and the CRSF PIO UART in normal
+  running only. The paths for a silent ESC and for a PIO
   UART restarted, closed or given new options, NeoPixel, the bootloader and
   ChibiOS #117 (STM32 only) have not been shown to run.
 - `alpha3-auto-acro` is still on the alpha3 of 2026-12-29 and is to be
@@ -417,8 +418,8 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   in SRAM, so alpha3's three commits for the notch's sine and cosine are
   dropped.
 - The PR no longer has its two `--consistent-builds` commits, for the
-  ChibiOS build and flash.c's line numbers. #35965, still open, covers
-  flash.c's line numbers.
+  ChibiOS build and flash.c's line numbers. They are now #35965, still
+  open, so alpha3 is without them until it merges.
 - The other 153 commits above the PR are unchanged. alpha3 went from
   `ac3412e56b` to `cb338b876d`, before this record.
 - Copter and Plane for RPI_UAVFC and Copter for Pico2 build with no
