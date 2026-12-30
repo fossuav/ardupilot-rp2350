@@ -8,15 +8,16 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
 
 ## Open work
 
-- alpha3 carries #32995 at `07b21b6bc6`, 107 commits on master `c48f309951`
-  (2026-12-29, below), with the commits above it restacked. Master pins the
+- alpha3 carries #32995 at `146bfa5c1e`, 107 commits on master `460f76262d`
+  (2026-12-30, below), with the commits above it restacked. Master pins the
   merged ArduPilot/ChibiOS#113, so the PR has no pin commit; alpha3's pin
-  is `646c2da627`, #115 on it. This base has not flown. The one before it
-  flew in log 63 (2026-12-28, below), which ran DShot600 and the CRSF PIO
+  is `646c2da627`, #115 on it. Neither this base nor
+  the 2026-12-29 one has flown. The one before those flew in log 63 (2026-12-28, below), which ran DShot600 and the CRSF PIO
   UART in normal running only. The paths for a silent ESC and for a PIO
   UART restarted, closed or given new options, NeoPixel, the bootloader and
   ChibiOS #117 (STM32 only) have not been shown to run.
-- `alpha3-auto-acro` is `15eef63d93`: alpha3 `c6a548dce1` with the ten
+- `alpha3-auto-acro` is still on the alpha3 of 2026-12-29 and is to be
+  restacked. It is `15eef63d93`: alpha3 `c6a548dce1` with the ten
   AutoAcro commits logs 29-32 flew, #35637 at its head `fa460314cd` and
   #35649, `FLIGHT_OPTIONS` bit 4, at its head `413c721a0e`. The 19 patches
   are those of `8ffdd328b5` but for #35637's autotest. It reports
@@ -133,16 +134,10 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   both high too, so the firmware is not the cause, whichever is which.
   GPIO18 is the 9 V rail (`RELAY2`) and GPIO19 the 5 V rail (`RELAY3`),
   as #32995 has them since 2026-12-25; the names were swapped before.
-- #35358: tridge requested changes on 2026-12-08: the helper into
-  AP_Math with a unit test, as `calculate_sinf_cosf_fast()`. The plan
-  (`../ardupilot-pr-analysis/35358/`) builds it on `sincosf()`, with an
-  RP2350 version of its own. alpha2 carries `bd5a581d84`, flown on
-  2026-12-05 and in log 25 of 2026-12-08, and alpha3 carries it too
-  (`2cbaac1aac`), flown again in logs 29-32 of 2026-12-11. The PR's head
-  changed on 2026-12-09 to `520049281d`, `sincosf_fast()` in AP_Math,
-  which has not flown: take it into alpha3, and move the local commit
-  "AP_HAL_ChibiOS: place the notch's sine and cosine in SRAM on RP2350"
-  to the new function's name.
+- #35358 merged on 2026-12-30 as `sincosf_fast()` in AP_Math, and alpha3
+  has it from master (2026-12-30, below). The older version, a helper in
+  NotchFilter.cpp with the same arithmetic, flew on alpha2 and alpha3;
+  `sincosf_fast()` has not flown on this branch.
 - All four ESCs reported a burst of telemetry errors 0.8 s after arming
   in log 25 of 2026-12-08, with the motors still stopped in the arming
   delay: 3.8-6.8%, decaying to 0 before takeoff. Log 18 of 2026-12-05,
@@ -408,6 +403,28 @@ is in `libraries/AP_HAL_ChibiOS/rp2350/DEVELOPMENT.md` and in
   52's 12.3, 19.8 and 13.3 and log 35's 7.8, 13.3 and 8.5. Whether the
   mounting was changed in between is not recorded. Log 63 (2026-12-28,
   below) had no clips either, but its hover Z read 16.7.
+
+## 2026-12-30 - #32995 with #35358 and #35853 merged, alpha3 restacked on it
+
+#32995 went from `07b21b6bc6` on master `c48f309951` to `146bfa5c1e` on
+`460f76262d`, still 107 commits.
+
+- #35853 merged, a define for DShot sends locking shared DMA. The PR sets
+  it to 0 on RP2350 in place of its DMA handle null checks, which are
+  dropped. alpha3 had the same conflict in `dshot_send()` and takes the
+  PR's version.
+- #35358 merged. The PR turns `sincosf_fast()` on for RP2350 and places it
+  in SRAM, so alpha3's three commits for the notch's sine and cosine are
+  dropped.
+- The PR no longer has its two `--consistent-builds` commits, for the
+  ChibiOS build and flash.c's line numbers. #35965, still open, covers
+  flash.c's line numbers.
+- The other 153 commits above the PR are unchanged. alpha3 went from
+  `ac3412e56b` to `cb338b876d`, before this record.
+- Copter and Plane for RPI_UAVFC and Copter for Pico2 build with no
+  warnings, and test_notchfilter and test_sincosf_fast pass. It has not
+  run on a board or flown.
+- The old head is the local `pre-rebase/alpha3-20261230`.
 
 ## 2026-12-29 - #32995 at 107 commits on a newer master, alpha3 restacked on it
 
